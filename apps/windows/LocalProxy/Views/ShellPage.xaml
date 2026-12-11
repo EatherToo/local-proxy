@@ -11,6 +11,7 @@
             <NavigationViewItem x:Name="LogsItem" Icon="List" Tag="logs"/>
         </NavigationView.MenuItems>
         <NavigationView.FooterMenuItems>
+            <NavigationViewItem x:Name="HelpItem" Icon="Help" Tag="help"/>
             <NavigationViewItem x:Name="LanguageItem" Icon="Globe" Tag="language"/>
         </NavigationView.FooterMenuItems>
         <ContentControl x:Name="Host" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>

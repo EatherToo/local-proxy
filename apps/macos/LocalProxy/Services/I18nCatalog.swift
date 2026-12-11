@@ -157,13 +157,7 @@ public final class I18nCatalog: @unchecked Sendable {
     private static func loadAllPacks() -> [String: LanguagePack] {
         var map: [String: LanguagePack] = [:]
         for name in ["zh-CN", "en"] {
-            let candidates: [URL?] = [
-                Bundle.main.url(forResource: name, withExtension: "json", subdirectory: "i18n"),
-                Bundle.main.url(forResource: name, withExtension: "json"),
-                Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "i18n"),
-                Bundle.module.url(forResource: name, withExtension: "json"),
-            ]
-            if let url = candidates.compactMap({ $0 }).first,
+            if let url = builtinPackURL(name: name),
                let data = try? Data(contentsOf: url),
                let pack = try? decodePack(data, builtin: true) {
                 map[pack.locale] = pack
@@ -178,6 +172,64 @@ public final class I18nCatalog: @unchecked Sendable {
             }
         }
         return map
+    }
+
+    /// Resolve builtin JSON without touching `Bundle.module`.
+    /// SPM's `Bundle.module` fatalErrors when its resource bundle is absent (packaged .app).
+    private static func builtinPackURL(name: String) -> URL? {
+        let fm = FileManager.default
+        let fileName = "\(name).json"
+        for root in builtinResourceRoots() {
+            for rel in ["i18n/\(fileName)", fileName] {
+                let url = root.appendingPathComponent(rel)
+                if fm.isReadableFile(atPath: url.path) { return url }
+            }
+            if let bundle = Bundle(url: root), root.pathExtension == "bundle" {
+                if let url = bundle.url(forResource: name, withExtension: "json", subdirectory: "i18n") { return url }
+                if let url = bundle.url(forResource: name, withExtension: "json") { return url }
+            }
+        }
+        return nil
+    }
+
+    private static func builtinResourceRoots() -> [URL] {
+        let fm = FileManager.default
+        let spmName = "LocalProxy_LocalProxyKit.bundle"
+        var roots: [URL] = []
+        var seen = Set<String>()
+        func add(_ url: URL) {
+            let path = url.standardizedFileURL.path
+            guard !seen.contains(path), fm.fileExists(atPath: path) else { return }
+            seen.insert(path)
+            roots.append(url)
+        }
+        if let res = Bundle.main.resourceURL {
+            add(res)
+            add(res.appendingPathComponent("i18n"))
+            add(res.appendingPathComponent(spmName))
+        }
+        add(Bundle.main.bundleURL.appendingPathComponent(spmName))
+        // Packaged .app: Contents/Resources already covered; also app-root SPM bundle.
+        let exeDir = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS")
+        add(exeDir.deletingLastPathComponent().appendingPathComponent("Resources"))
+        add(exeDir.deletingLastPathComponent().appendingPathComponent("Resources/\(spmName)"))
+        add(Bundle.main.bundleURL.appendingPathComponent(spmName))
+
+        // Development: walk from this source file to find package Resources / .build bundle.
+        var dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        for _ in 0..<8 {
+            add(dir.appendingPathComponent("Resources"))
+            add(dir.appendingPathComponent("Resources/i18n"))
+            for arch in ["arm64-apple-macosx", "x86_64-apple-macosx"] {
+                for config in ["debug", "release"] {
+                    add(dir.appendingPathComponent(".build/\(arch)/\(config)/\(spmName)"))
+                }
+            }
+            let parent = dir.deletingLastPathComponent()
+            if parent.path == dir.path { break }
+            dir = parent
+        }
+        return roots
     }
 
     private static func decodePack(_ data: Data, builtin: Bool) throws -> LanguagePack {

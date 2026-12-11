@@ -68,6 +68,14 @@ mkdir -p "$RESOURCES/i18n"
 if [[ -d "$ROOT/i18n" ]]; then
   cp -f "$ROOT/i18n/"*.json "$RESOURCES/i18n/" 2>/dev/null || true
 fi
+# Optional SPM resource bundle copy under Resources only (never at .app root — breaks codesign seal).
+# Runtime must NOT use Bundle.module; I18nCatalog loads from Contents/Resources/i18n.
+SWIFT_BIN_DIR="$(cd "$SWIFT_PKG" && swift build -c release --show-bin-path)"
+SPM_BUNDLE="$SWIFT_BIN_DIR/LocalProxy_LocalProxyKit.bundle"
+if [[ -d "$SPM_BUNDLE" ]]; then
+  rm -rf "$RESOURCES/LocalProxy_LocalProxyKit.bundle"
+  cp -R "$SPM_BUNDLE" "$RESOURCES/LocalProxy_LocalProxyKit.bundle"
+fi
 
 cat > "$CONTENTS/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>

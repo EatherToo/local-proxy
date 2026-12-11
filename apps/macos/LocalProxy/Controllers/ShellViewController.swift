@@ -19,7 +19,9 @@ final class ShellViewController: NSViewController {
     private var noticeHeightZero: NSLayoutConstraint!
     private var brandNameLabel: NSTextField!
     private var workspaceSectionLabel: NSTextField!
-    private var languageButton: NSButton!
+    private var languageLabel: NSTextField!
+    private var helpLabel: NSTextField!
+    private var helpSheet: RulesHelpSheetController?
     var onOpenLanguage: (() -> Void)?
 
     init(store: AppStore, rules: RulesViewModel, modes: ModeViewModel, runtime: RuntimeViewModel, logs: LogsViewModel, certificates: CertificateViewModel) {
@@ -86,25 +88,40 @@ final class ShellViewController: NSViewController {
         connectionLabel.textColor = LPTheme.railSecondary
         connectionDot.image = NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)
         connectionDot.symbolConfiguration = .init(pointSize: 7, weight: .regular)
-        let connection = NSStackView(views: [connectionDot, connectionLabel])
-        connection.spacing = 7
+        connectionDot.translatesAutoresizingMaskIntoConstraints = false
+        let connection = makeRailFooterRow(
+            iconView: connectionDot,
+            titleView: connectionLabel
+        )
         updateConnection(store.state.connection)
         store.observe { [weak self] in self?.updateConnection($0.connection) }
 
-        let language = NSButton(title: L10n.text("nav.language"), target: self, action: #selector(languageClicked))
-        language.bezelStyle = .inline
-        language.controlSize = .regular
-        language.image = NSImage(systemSymbolName: "globe", accessibilityDescription: nil)
-        language.imagePosition = .imageLeading
-        language.contentTintColor = LPTheme.railSecondary
-        language.font = .systemFont(ofSize: 12, weight: .medium)
-        language.isBordered = false
-        language.setButtonType(.momentaryChange)
-        language.setAccessibilityLabel(L10n.text("menu.language"))
-        language.identifier = .init("Nav.language")
-        languageButton = language
+        let (languageRow, languageTitle) = makeRailFooterButton(
+            title: L10n.text("nav.language"),
+            symbol: "globe",
+            action: #selector(languageClicked)
+        )
+        languageRow.setAccessibilityLabel(L10n.text("menu.language"))
+        languageRow.identifier = .init("Nav.language")
+        languageLabel = languageTitle
 
-        for item in [brand, section, navStack, language, connection] as [NSView] {
+        let (helpRow, helpTitle) = makeRailFooterButton(
+            title: L10n.text("help.nav"),
+            symbol: "questionmark.circle",
+            action: #selector(helpClicked)
+        )
+        helpRow.toolTip = L10n.text("help.title")
+        helpRow.setAccessibilityLabel(L10n.text("help.title"))
+        helpRow.identifier = .init("Nav.help")
+        helpLabel = helpTitle
+
+        let footer = NSStackView(views: [helpRow, languageRow, connection])
+        footer.orientation = .vertical
+        footer.alignment = .leading
+        footer.spacing = 8
+        footer.translatesAutoresizingMaskIntoConstraints = false
+
+        for item in [brand, section, navStack, footer] as [NSView] {
             item.translatesAutoresizingMaskIntoConstraints = false
             sidebar.addSubview(item)
         }
@@ -118,11 +135,13 @@ final class ShellViewController: NSViewController {
             navStack.leadingAnchor.constraint(equalTo: sidebar.leadingAnchor, constant: 10),
             navStack.trailingAnchor.constraint(equalTo: sidebar.trailingAnchor, constant: -10),
             navStack.topAnchor.constraint(equalTo: section.bottomAnchor, constant: 9),
-            language.leadingAnchor.constraint(equalTo: section.leadingAnchor),
-            language.trailingAnchor.constraint(lessThanOrEqualTo: sidebar.trailingAnchor, constant: -10),
-            language.bottomAnchor.constraint(equalTo: connection.topAnchor, constant: -10),
-            connection.leadingAnchor.constraint(equalTo: section.leadingAnchor),
-            connection.bottomAnchor.constraint(equalTo: sidebar.bottomAnchor, constant: -19),
+            // Match NavItemButton content inset (sidebar 10 + cell 10).
+            footer.leadingAnchor.constraint(equalTo: sidebar.leadingAnchor, constant: 20),
+            footer.trailingAnchor.constraint(lessThanOrEqualTo: sidebar.trailingAnchor, constant: -10),
+            footer.bottomAnchor.constraint(equalTo: sidebar.bottomAnchor, constant: -19),
+            helpRow.heightAnchor.constraint(equalToConstant: 22),
+            languageRow.heightAnchor.constraint(equalToConstant: 22),
+            connection.heightAnchor.constraint(equalToConstant: 22),
         ])
 
         let divider = NSView()
@@ -202,8 +221,11 @@ final class ShellViewController: NSViewController {
     func applyLocalization() {
         brandNameLabel?.stringValue = L10n.text("app.title")
         workspaceSectionLabel?.stringValue = L10n.text("nav.workspace")
-        languageButton?.title = L10n.text("nav.language")
-        languageButton?.setAccessibilityLabel(L10n.text("menu.language"))
+        languageLabel?.stringValue = L10n.text("nav.language")
+        languageLabel?.superview?.setAccessibilityLabel(L10n.text("menu.language"))
+        helpLabel?.stringValue = L10n.text("help.nav")
+        helpLabel?.superview?.toolTip = L10n.text("help.title")
+        helpLabel?.superview?.setAccessibilityLabel(L10n.text("help.title"))
         let titles: [PageID: String] = [
             .rules: L10n.text("nav.rules"),
             .runtime: L10n.text("nav.runtime"),
@@ -259,8 +281,70 @@ final class ShellViewController: NSViewController {
         selectPage(sender.page)
     }
 
+    private static let railFooterIconWidth: CGFloat = 18
+
+    private func makeRailFooterButton(title: String, symbol: String, action: Selector) -> (NSView, NSTextField) {
+        let icon = NSImageView()
+        icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        icon.symbolConfiguration = .init(pointSize: 12, weight: .medium)
+        icon.contentTintColor = LPTheme.railSecondary
+
+        let label = NSTextField(labelWithString: title)
+        label.font = .systemFont(ofSize: 12, weight: .medium)
+        label.textColor = LPTheme.railSecondary
+
+        let row = makeRailFooterRow(iconView: icon, titleView: label)
+        let hit = NSButton(title: "", target: self, action: action)
+        hit.bezelStyle = .inline
+        hit.isBordered = false
+        hit.setButtonType(.momentaryChange)
+        hit.alphaValue = 0
+        hit.translatesAutoresizingMaskIntoConstraints = false
+        hit.setAccessibilityElement(false)
+        row.addSubview(hit)
+        NSLayoutConstraint.activate([
+            hit.leadingAnchor.constraint(equalTo: row.leadingAnchor),
+            hit.trailingAnchor.constraint(equalTo: row.trailingAnchor),
+            hit.topAnchor.constraint(equalTo: row.topAnchor),
+            hit.bottomAnchor.constraint(equalTo: row.bottomAnchor),
+        ])
+        row.setAccessibilityElement(true)
+        row.setAccessibilityRole(.button)
+        return (row, label)
+    }
+
+    private func makeRailFooterRow(iconView: NSView, titleView: NSView) -> NSStackView {
+        let iconSlot = NSView()
+        iconSlot.translatesAutoresizingMaskIntoConstraints = false
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+        iconSlot.addSubview(iconView)
+        let row = NSStackView(views: [iconSlot, titleView])
+        row.orientation = .horizontal
+        row.alignment = .centerY
+        row.spacing = 8
+        row.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            iconSlot.widthAnchor.constraint(equalToConstant: Self.railFooterIconWidth),
+            iconSlot.heightAnchor.constraint(equalToConstant: Self.railFooterIconWidth),
+            iconView.centerXAnchor.constraint(equalTo: iconSlot.centerXAnchor),
+            iconView.centerYAnchor.constraint(equalTo: iconSlot.centerYAnchor),
+        ])
+        return row
+    }
+
     @objc private func languageClicked() {
         onOpenLanguage?()
+    }
+
+    @objc private func helpClicked() {
+        if helpSheet != nil { return }
+        guard let host = view.window else { return }
+        let sheet = RulesHelpSheetController()
+        helpSheet = sheet
+        sheet.onDismiss = { [weak self] in
+            self?.helpSheet = nil
+        }
+        sheet.present(over: host)
     }
 }
 

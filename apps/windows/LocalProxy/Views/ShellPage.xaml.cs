@@ -27,6 +27,7 @@ public sealed partial class ShellPage : Page
         RuntimeItem.Content = i18n.T("nav.runtime");
         LogsItem.Content = i18n.T("nav.logs");
         LanguageItem.Content = i18n.T("nav.language");
+        HelpItem.Content = i18n.T("help.nav");
         _rules.ApplyLocalization();
     }
 
@@ -51,6 +52,12 @@ public sealed partial class ShellPage : Page
     private async void Nav_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
     {
         var tag = (args.InvokedItemContainer as NavigationViewItem)?.Tag as string;
+        if (tag == "help")
+        {
+            var help = new RulesHelpDialog { XamlRoot = XamlRoot };
+            await help.ShowAsync();
+            return;
+        }
         if (tag == "language" || args.IsSettingsInvoked)
         {
             var dialog = new LanguageDialog { XamlRoot = XamlRoot };
