@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="LocalProxy.Views.LogsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Padding="24,20" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <StackPanel Spacing="4">
+            <TextBlock Text="连接日志" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"/>
+            <TextBlock Text="查看内核报告的脱敏日志，排查连接与转发问题。" TextWrapping="Wrap"/>
+        </StackPanel>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12">
+            <CheckBox x:Name="FollowBox" Content="跟随最新" IsChecked="True" Checked="Follow_Changed" Unchecked="Follow_Changed"/>
+            <TextBlock x:Name="Pending" VerticalAlignment="Center"/>
+            <Button Content="清空" Click="Clear_Click"/>
+        </StackPanel>
+        <ListView x:Name="LogList" Grid.Row="2" AutomationProperties.Name="脱敏连接日志">
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding Message}"/>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </Grid>
+</Page>

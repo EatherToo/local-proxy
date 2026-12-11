@@ -1,0 +1,12 @@
+构建 LocalProxy Windows UI 需要 Windows、Visual Studio（或带 Windows 工作负载的 .NET SDK）以及 Windows App SDK。
+本仓库在 macOS 上不编译 WinUI 工程。
+
+工程：apps/windows/LocalProxy/LocalProxy.csproj
+目标：net8.0-windows10.0.17763.0（最低 10.0.17763.0）
+包版本已固定为 Microsoft.WindowsAppSDK 1.6.240829007 与 Microsoft.Windows.SDK.BuildTools 10.0.22621.3233。
+在 Windows 上发布前请再确认该 Windows App SDK 仍支持 17763。
+
+纯服务测试（不依赖 WinUI）：
+  dotnet test apps/windows/LocalProxy/Tests/LocalProxy.Tests.csproj
+
+1809 真机与强杀恢复测试本阶段跳过，不记为通过。

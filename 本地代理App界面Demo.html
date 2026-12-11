@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>本地代理 App · 界面 Demo</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --line:#e5e7eb; --text:#1f2329; --sub:#6b7280;
+    --primary:#2563eb; --primary-soft:#eff6ff; --green:#16a34a; --green-soft:#ecfdf5;
+    --amber:#d97706; --amber-soft:#fffbeb; --red:#dc2626; --red-soft:#fef2f2;
+    --mono:"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+  .demo-tip{background:#1f2937;color:#e5e7eb;padding:8px 16px;font-size:12px;text-align:center}
+  .window{max-width:1060px;margin:24px auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.08);overflow:hidden}
+  .titlebar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);background:#fafbfc}
+  .dot{width:12px;height:12px;border-radius:50%}
+  .title{font-weight:600;margin-left:8px}
+  .title small{font-weight:400;color:var(--sub);margin-left:6px}
+  .body{display:grid;grid-template-columns:170px 1fr;min-height:580px}
+  .sidebar{border-right:1px solid var(--line);padding:12px 8px;background:#fafbfc}
+  .nav{padding:9px 12px;border-radius:8px;cursor:pointer;color:#374151;margin-bottom:4px}
+  .nav.active{background:var(--primary-soft);color:var(--primary);font-weight:600}
+  .main{padding:20px 24px}
+  .card{border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  .card h3{margin:0;font-size:14px}
+  .head{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .head .spacer{flex:1}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
+  .tag.on{background:var(--green-soft);color:var(--green)}
+  .tag.off{background:#f3f4f6;color:var(--sub)}
+  .tag.warn{background:var(--amber-soft);color:var(--amber)}
+  .switch{position:relative;width:44px;height:24px;background:#d1d5db;border-radius:999px;cursor:pointer;transition:.2s;flex:none}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .switch.on{background:var(--primary)}
+  .switch.on::after{left:23px}
+  label.field{display:flex;align-items:center;gap:8px;color:var(--sub)}
+  input[type=text],input[type=number]{border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-family:var(--mono);font-size:13px;width:110px}
+  textarea{width:100%;height:150px;border:1px solid var(--line);border-radius:8px;padding:12px;font-family:var(--mono);font-size:13px;line-height:1.7;resize:vertical;color:var(--text)}
+  textarea:disabled{background:#f9fafb;color:#9ca3af}
+  .editer{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .editer:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+  .editer.off{background:#f9fafb}
+  .editer textarea{border:0;border-radius:0;height:112px;outline:none;resize:vertical}
+  .editer textarea:disabled{background:transparent}
+  .lnwrap{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+  .lnwrap:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+  .lnwrap.off{background:#f9fafb}
+  .lnwrap textarea{display:block;width:100%;border:0;border-radius:0;height:150px;outline:none;resize:vertical;padding:12px 12px 12px 52px;background:transparent}
+  .lnwrap textarea:disabled{color:#9ca3af}
+  .gutter{position:absolute;left:0;top:0;bottom:0;width:44px;background:#fafbfc;border-right:1px solid var(--line);padding:12px 0;overflow:hidden;pointer-events:none}
+  .gutter div{height:22.1px;line-height:22.1px;text-align:center;font-family:var(--mono);font-size:12px;color:#9ca3af}
+  .gutter div.ok{color:var(--green)}
+  .gutter div.warn{color:var(--amber)}
+  .gutter div.err{color:var(--red)}
+  .inline-msg{color:var(--amber);font-size:11px;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;margin-left:10px}
+  .inline-msg.err{color:var(--red)}
+  .status{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fafbfc}
+  .status .line{display:flex;justify-content:space-between;padding:3px 0}
+  .mono{font-family:var(--mono)}
+  .pill{display:inline-flex;align-items:center;gap:6px;background:var(--green-soft);color:var(--green);border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600}
+  .pill.bad{background:var(--red-soft);color:var(--red)}
+  .pill.wait{background:var(--amber-soft);color:var(--amber)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+  th{color:var(--sub);font-weight:500}
+  .log{background:#0f172a;color:#d1e5ff;border-radius:8px;padding:12px;font-family:var(--mono);font-size:12px;line-height:1.8;height:150px;overflow:auto}
+  .log .g{color:#4ade80}.log .y{color:#facc15}.log .r{color:#f87171}
+  .note{color:var(--sub);font-size:12px;line-height:1.7;margin:8px 0 0}
+  .btn{display:inline-block;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px}
+  .btn.pri{background:var(--primary);color:#fff;border-color:var(--primary)}
+</style>
+</head>
+<body>
+<div class="demo-tip">界面 Demo（静态原型，开关/页签可点）</div>
+<div class="window">
+  <div class="titlebar">
+    <span class="dot" style="background:#ff5f57"></span>
+    <span class="dot" style="background:#febc2e"></span>
+    <span class="dot" style="background:#28c840"></span>
+    <span class="title">LocalProxy <small>v1.0 · macOS / Windows</small></span>
+  </div>
+  <div class="body">
+    <div class="sidebar">
+      <div class="nav active" onclick="nav(this)">⚙️ 规则配置</div>
+      <div class="nav" onclick="nav(this)">📊 运行状态</div>
+      <div class="nav" onclick="nav(this)">📜 连接日志</div>
+    </div>
+    <div class="main">
+
+      <!-- 规则配置：两种模式分开，各自起停 -->
+      <div class="page" id="p1">
+        <!-- 模式① -->
+        <div class="card">
+          <div class="head">
+            <h3>① 域名转发</h3>
+            <span class="tag on" id="m1tag">运行中</span>
+            <span class="spacer"></span>
+            <div class="switch on" onclick="toggle(this,'m1')" title="启动 / 停止本模式"></div>
+          </div>
+          <div class="lnwrap" id="m1ed">
+            <div class="gutter" id="m1gut"></div>
+            <textarea id="m1box" spellcheck="false"># 访问自定义 HTTPS 域名时转发，需开启系统代理
+https://openai.com                  https://custom-api.example.com
+127.0.0.1:5005                      https://test-student.nct-test.com
+127.0.0.1:8080                      https://teacher-edu.codemao.cn
+https://google.com                  https://baidu.com</textarea>
+          </div>
+          <div class="row" id="m1opt" style="display:flex;gap:16px;margin-top:10px;flex-wrap:wrap;align-items:center">
+            <label><input type="checkbox" checked onchange=""> 开启系统代理（退出自动还原）</label>
+            <label><input type="checkbox" checked onchange=""> 信任根证书（用于签发入口域名）</label>
+            <label><input type="checkbox" checked onchange=""> 注入 CORS 头 + 预检 204</label>
+          </div>
+          <p class="note">系统代理开启前会备份原设置；关闭本模式、退出、崩溃、网络切换后自动还原。</p>
+        </div>
+
+        <!-- 模式② -->
+        <div class="card">
+          <div class="head">
+            <h3>② 本地服务转发</h3>
+            <span class="tag on" id="m2tag">运行中</span>
+            <span class="spacer"></span>
+            <label class="field">监听端口 <input type="number" value="10087"></label>
+            <div class="switch on" onclick="toggle(this,'m2')" title="启动 / 停止本模式"></div>
+          </div>
+          <div class="lnwrap" id="m2ed">
+            <div class="gutter" id="m2gut"></div>
+            <textarea id="m2box" spellcheck="false"># 访问 http://127.0.0.1:10087 时转发，不需要系统代理
+https://openai.com                  127.0.0.1:10087/openai
+https://baidu.com                   127.0.0.1:10087/baidu
+http://10.0.0.8:8080               127.0.0.1:10087/intranet</textarea>
+          </div>
+          <div class="row" id="m2opt" style="display:flex;gap:16px;margin-top:10px;flex-wrap:wrap;align-items:center">
+            <label><input type="checkbox" checked onchange=""> 注入 CORS 头 + 预检 204</label>
+            <span class="tag off">同端口多后端用路径前缀区分</span>
+          </div>
+          <p class="note">固定端口，启动即监听；与系统代理互不影响，不使用根证书。端口被占用会提示修改。</p>
+        </div>
+
+      </div>
+
+      <!-- 运行状态 -->
+      <div class="page" id="p2" style="display:none">
+        <div class="card">
+          <h3>服务状态</h3>
+          <div class="status" style="margin-top:12px">
+            <div class="line"><span>Go 内核</span><b style="color:var(--green)">● 运行中</b></div>
+            <div class="line"><span>模式① 域名转发</span><b id="s1" style="color:var(--green)">运行中 · 系统代理 127.0.0.1:10087</b></div>
+            <div class="line"><span>模式② 本地服务转发</span><b id="s2" style="color:var(--green)">运行中 · http://127.0.0.1:10087</b></div>
+            <div class="line"><span>活动连接 / 总请求</span><b class="mono">3 / 128</b></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>最近请求</h3>
+          <table>
+            <tr><th>时间</th><th>模式</th><th>请求</th><th>后端</th><th>状态</th></tr>
+            <tr><td class="mono">12:08:31</td><td>①</td><td class="mono">POST custom-api.example.com/v1/chat/completions</td><td class="mono">openai.com</td><td style="color:var(--green)">200 · SSE</td></tr>
+            <tr><td class="mono">12:08:31</td><td>①</td><td class="mono">OPTIONS custom-api.example.com/…</td><td>—（直接 204）</td><td style="color:var(--green)">204</td></tr>
+            <tr><td class="mono">12:07:56</td><td>②</td><td class="mono">GET 127.0.0.1:10087/v1/models</td><td class="mono">openai.com</td><td style="color:var(--green)">200</td></tr>
+            <tr><td class="mono">12:07:40</td><td>②</td><td class="mono">GET 127.0.0.1:10087/s?wd=test</td><td class="mono">baidu.com</td><td style="color:var(--green)">200</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- 日志 -->
+      <div class="page" id="p3" style="display:none">
+        <div class="card">
+          <div class="head"><h3>连接日志</h3><span class="spacer"></span><button class="btn">清空</button></div>
+          <div class="log">
+<span class="g">[12:08:31]</span> [模式①] CONNECT custom-api.example.com:443 → 命中规则
+<span class="g">[12:08:31]</span> [模式①] TLS 签发 custom-api.example.com（缓存命中）
+<span class="g">[12:08:31]</span> [模式①] OPTIONS 预检 → 204（未打后端）
+<span class="g">[12:08:31]</span> [模式①] POST /v1/chat/completions → https://openai.com  SNI=openai.com
+<span class="y">[12:08:32]</span> SSE 流透传中… 已收到 42 块
+<span class="g">[12:07:56]</span> [模式②] 127.0.0.1:10087/v1/models → https://openai.com
+<span class="g">[12:07:40]</span> [模式②] 127.0.0.1:10087/s → https://baidu.com
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script>
+function nav(el){
+  const idx=[...el.parentNode.children].indexOf(el);
+  document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  ['p1','p2','p3'].forEach((id,i)=>document.getElementById(id).style.display = i===idx?'block':'none');
+}
+function toggle(el,m){
+  el.classList.toggle('on');
+  const on=el.classList.contains('on');
+  const tag=document.getElementById(m+'tag');
+  const s=document.getElementById('s'+m.slice(1));
+  tag.textContent=on?'运行中':'已停止';
+  tag.className='tag '+(on?'on':'off');
+  document.getElementById(m+'box').disabled=!on;
+  document.getElementById(m+'opt').style.opacity=on?'1':'.5';
+  document.getElementById(m+'ed').className='lnwrap'+(on?'':' off');
+  check(m);
+  if(s){s.textContent=on?(m==='m1'?'运行中 · 系统代理 127.0.0.1:10087':'运行中 · http://127.0.0.1:10087'):'已停止';
+        s.style.color=on?'var(--green)':'var(--sub)';}
+}
+function check(m){
+  const box=document.getElementById(m+'box'), gut=document.getElementById(m+'gut');
+  const on=document.getElementById(m+'tag').classList.contains('on');
+  const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const lines=box.value.split('\n');
+  const parse=t=>{
+    const p=t.split(/\s+/);
+    if(p.length!==2)return {cls:'err',tip:'需要「后端 入口」两段，空格隔开'};
+    const from=p[1].replace(/^https?:\/\//,''), to=p[0].replace(/^https?:\/\//,'');
+    const risky=m==='m1' && /^https?:\/\/(?!127\.|localhost)/.test(p[0]);
+    return {cls:risky?'warn':'ok',tip:risky?'后端不是本地地址，请确认':'',route:from+' → '+to};
+  };
+  box.style.lineHeight='22.1px';
+  let g='', rich='';
+  lines.forEach((ln,i)=>{
+    const t=ln.trim();
+    if(!t||t[0]==='#'){g+='<div>'+(i+1)+'</div>';rich+=esc(ln)+'\n';return;}
+    const r=parse(t);
+    g+='<div class="'+r.cls+'" title="'+(r.tip||'解析通过')+'">'+(i+1)+(r.cls==='ok'?' ✓':r.cls==='warn'?' ⚠':' ✕')+'</div>';
+    const tip=r.tip?'<span class="inline-msg'+(r.cls==='err'?' err':'')+'">'+r.cls.toUpperCase()+' '+esc(r.tip)+(r.route?' · '+esc(r.route):'')+'</span>':'';
+    rich+=esc(ln)+tip+'\n';
+  });
+  gut.innerHTML=g;
+  if(on) box.innerHTML=rich;
+  if(box.scrollTop) gut.scrollTop=box.scrollTop;
+}
+['m1','m2'].forEach(m=>{
+  const box=document.getElementById(m+'box'), gut=document.getElementById(m+'gut');
+  box.addEventListener('input',()=>check(m));
+  box.addEventListener('scroll',()=>gut.scrollTop=box.scrollTop);
+});
+check('m1');check('m2');
+</script>
+</body>
+</html>

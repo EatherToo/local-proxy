@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="LocalProxy.Views.ShellPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <NavigationView x:Name="Nav" PaneDisplayMode="Auto" PaneTitle="LocalProxy" OpenPaneLength="200" ExpandedModeThresholdWidth="840"
+                    IsBackButtonVisible="Collapsed" IsSettingsVisible="False" ItemInvoked="Nav_ItemInvoked">
+        <NavigationView.MenuItems>
+            <NavigationViewItem x:Name="ModeAItem" x:Uid="NavModeA" Icon="Globe" Content="域名转发" Tag="modeA"/>
+            <NavigationViewItem x:Name="ModeBItem" x:Uid="NavModeB" Icon="Shop" Content="本地服务" Tag="modeB"/>
+            <NavigationViewItem x:Name="RuntimeItem" x:Uid="NavRuntime" Icon="View" Content="运行状态" Tag="runtime"/>
+            <NavigationViewItem x:Name="LogsItem" x:Uid="NavLogs" Icon="List" Content="连接日志" Tag="logs"/>
+        </NavigationView.MenuItems>
+        <ContentControl x:Name="Host" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+    </NavigationView>
+</Page>

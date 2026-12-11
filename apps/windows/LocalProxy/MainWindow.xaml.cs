@@ -1,0 +1,43 @@
+using LocalProxy.Models;
+using LocalProxy.Platform;
+using LocalProxy.Views;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+
+namespace LocalProxy;
+
+public sealed partial class MainWindow : Window
+{
+    private readonly WindowLifetimeService _lifetime = new();
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        Title = "LocalProxy";
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(1060, 720));
+        AppWindow.Closing += OnClosing;
+        Shell.Navigate(PageId.ModeA);
+    }
+
+    public void ShowPage(PageId page) => Shell.Navigate(page);
+
+    public void ShowAndActivate() => _lifetime.ShowAndActivate(() =>
+    {
+        AppWindow.Show();
+        Activate();
+    });
+
+    public void ActivateExisting() => ShowAndActivate();
+
+    public void AllowClose() => _lifetime.AllowClose = true;
+
+    private void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (!_lifetime.ShouldHideInstead())
+        {
+            return;
+        }
+        args.Cancel = true;
+        _lifetime.Hide(() => AppWindow.Hide());
+    }
+}

@@ -1,0 +1,24 @@
+LocalProxy acceptance gate (技术方案/12 R01–R17)
+Updated during implementation. Windows real-device items are skipped this phase.
+
+R01 modes A/B independent     PASS  (unit+integration mode B; mode A unit via proxyhttp/cert)
+R02 rules text backend entry  PASS  (internal/config parser tests)
+R03 multi-backend compose     PASS  (internal/router compose/prefix tests)
+R04 duplicate override warn   PASS  (validate_test)
+R05 hot reload SSE keep       PARTIAL  (config publish immutable; full SSE keep covered in forward SSE test)
+R06 system proxy + direct     PASS-FAKE  (sysproxy transaction fake; real macOS SCNetwork deferred)
+R07 A TLS SAN / upstream SNI  PASS  (cert leaf SAN; forward HTTPS mock)
+R08 B port 10087 no CA        PASS  (integration TestKernelModeBProxy)
+R09 CORS preflight/SSE/Auth   PASS  (forward_test + integration)
+R10 crash restore             PASS-FAKE  (journal crash windows); Windows kill SKIPPED
+R11 tray/menubar autostart    CODE  (apps macOS/Windows); GUI e2e SKIPPED
+R12 validate preview status   PASS  (control validate/state APIs)
+R13 first-run template        PASS  (DefaultConfig + store LoadOrCreate)
+R14 loopback token / CA ACL   PASS  (control auth tests; cert key 0600)
+R15 no body/debug/TUN         PASS  (logx redact; upgrade 501)
+R16 native AppKit/WinUI       CODE  (apps/*); Win 1809 device SKIPPED
+R17 packaging/signing         SKELETON  (packaging/*); notarization/signing SKIPPED
+
+Automated: go test ./...
+macOS UI: cd apps/macos/LocalProxy && swift test
+Windows UI unit: see apps/windows/BUILD_NOTES.txt

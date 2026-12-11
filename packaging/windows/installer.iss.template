@@ -1,0 +1,21 @@
+; Inno Setup template — per-user install, non-MSIX (一期)
+#define MyAppName "LocalProxy"
+#define MyAppVersion "0.1.0"
+#define MyAppId "com.localproxy.app"
+
+[Setup]
+AppId={#MyAppId}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+DefaultDirName={localappdata}\LocalProxy
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+OutputBaseFilename=LocalProxySetup
+
+[Files]
+Source: "localproxyd.exe"; DestDir: "{app}\bin"
+Source: "localproxy-recovery.exe"; DestDir: "{app}\bin"
+Source: "LocalProxy.exe"; DestDir: "{app}"
+
+[Icons]
+Name: "{userprograms}\LocalProxy"; Filename: "{app}\LocalProxy.exe"

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://localproxy.app/schemas/events-v1.json",
+  "title": "LocalProxyEvent",
+  "type": "object",
+  "required": ["id", "instance_id", "type", "time", "config_revision", "data"],
+  "properties": {
+    "id": { "type": "string" },
+    "instance_id": { "type": "string" },
+    "type": {
+      "type": "string",
+      "enum": [
+        "state.changed",
+        "config.applied",
+        "config.rejected",
+        "certificate.changed",
+        "operation.changed",
+        "request.updated",
+        "log.appended",
+        "logs.cleared",
+        "resync_required"
+      ]
+    },
+    "time": { "type": "string", "format": "date-time" },
+    "config_revision": { "type": "integer", "minimum": 0 },
+    "data": {}
+  }
+}

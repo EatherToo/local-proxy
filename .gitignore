@@ -1,0 +1,12 @@
+dist/
+*.exe
+*.test
+.DS_Store
+.idea/
+.vscode/
+apps/macos/LocalProxy/.build/
+**/bin/
+**/obj/
+*.user
+*.suo
+coverage.out
