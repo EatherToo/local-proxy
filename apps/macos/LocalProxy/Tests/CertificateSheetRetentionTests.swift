@@ -8,14 +8,14 @@ final class CertificateSheetRetentionTests: XCTestCase {
         let model = CertificateViewModel()
         model.exportProvider = {
             .success(CertExportResult(
-                filename: "LocalProxy-root.crt",
+                filename: "FlashProxy-root.crt",
                 format: "pem",
                 certificatePEM: "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n",
                 fingerprintSHA256: "abc123"
             ))
         }
         model.statusProvider = {
-            CertificateStatus(state: "untrusted", fingerprintSHA256: "abc123", subject: "LocalProxy Local Root")
+            CertificateStatus(state: "untrusted", fingerprintSHA256: "abc123", subject: "Flash Proxy Local Root")
         }
         let outcome = await model.ensureGenerated()
         guard case .succeeded = outcome else {

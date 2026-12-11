@@ -53,7 +53,7 @@
   <data name="NavRules.Content" xml:space="preserve"><value>规则配置</value></data>
   <data name="NavRuntime.Content" xml:space="preserve"><value>运行状态</value></data>
   <data name="NavLogs.Content" xml:space="preserve"><value>连接日志</value></data>
-  <data name="AppTitle" xml:space="preserve"><value>LocalProxy</value></data>
+  <data name="AppTitle" xml:space="preserve"><value>Flash Proxy</value></data>
   <data name="PhaseUnknown" xml:space="preserve"><value>状态待确认</value></data>
   <data name="PhaseStopped" xml:space="preserve"><value>已停止</value></data>
   <data name="PhaseStarting" xml:space="preserve"><value>正在启动</value></data>

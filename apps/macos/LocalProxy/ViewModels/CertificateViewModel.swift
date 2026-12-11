@@ -66,7 +66,7 @@ public final class CertificateViewModel {
         let result = await exportProvider()
         switch result {
         case let .success(exported):
-            rememberExport(pem: exported.certificatePEM, filename: exported.filename.isEmpty ? "LocalProxy-root.crt" : exported.filename)
+            rememberExport(pem: exported.certificatePEM, filename: exported.filename.isEmpty ? "FlashProxy-root.crt" : exported.filename)
             if !exported.fingerprintSHA256.isEmpty {
                 fingerprint = exported.fingerprintSHA256
             }

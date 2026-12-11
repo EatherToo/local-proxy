@@ -112,7 +112,7 @@ GET health/config/state/operations 和 validate/compose 为无副作用，可不
 
 GET `/v1/cert/status`：data `{state,fingerprint_sha256,subject,not_after,store_scope,reason_code}`；未生成字段为 null。
 
-POST `/v1/cert/export` body `{format:"pem"}`，data `{filename:"LocalProxy-root.crt",format:"pem",certificate_pem:"-----BEGIN CERTIFICATE-----...",fingerprint_sha256}`。客户端保存面板负责写文件；API 不接受任意服务端路径，不暴露私钥。
+POST `/v1/cert/export` body `{format:"pem"}`，data `{filename:"FlashProxy-root.crt",format:"pem",certificate_pem:"-----BEGIN CERTIFICATE-----...",fingerprint_sha256}`。客户端保存面板负责写文件；API 不接受任意服务端路径，不暴露私钥。
 
 POST `/v1/cert/install`、`/uninstall` body `{expected_fingerprint:"..."}`，返回 202 operation_id；实际授权走平台 native/helper，完成后事件通知并重新读 status。not_created 时 UI 的“生成并安装”先调用 export 生成公共根、取得指纹（无需另存文件），展示指纹后按同一明确安装意图调用 install；不向 install 传空指纹。卸载需要先安全停止 A，按同一协调器串行化；A 正在运行则 operation result 中包含新 config_revision，UI 必须刷新配置。
 

@@ -28,7 +28,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "LocalProxy"
+        window.title = "Flash Proxy"
         window.titlebarAppearsTransparent = false
         window.backgroundColor = LPTheme.bg
         // The editors keep their own viewports; only the cards scroll at compact heights.

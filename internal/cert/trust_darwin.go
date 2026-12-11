@@ -164,5 +164,6 @@ func trustSettingsCover(out, fp string) bool {
 		return false
 	}
 	return strings.Contains(strings.ToUpper(out), strings.ToUpper(fp)) ||
-		strings.Contains(out, "LocalProxy Local Root")
+		strings.Contains(out, "Flash Proxy Local Root") ||
+		strings.Contains(out, "LocalProxy Local Root") // legacy installs
 }

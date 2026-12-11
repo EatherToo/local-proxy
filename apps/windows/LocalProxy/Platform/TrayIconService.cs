@@ -23,6 +23,9 @@ public sealed class TrayIconService : IDisposable
     private const int MF_SEPARATOR = 0x00000800;
     private const int TPM_RIGHTBUTTON = 0x0002;
     private const int IDI_APPLICATION = 32512;
+    private const int IMAGE_ICON = 1;
+    private const int LR_LOADFROMFILE = 0x00000010;
+    private const int LR_DEFAULTSIZE = 0x00000040;
     private const int ID_OPEN = 1;
     private const int ID_COPY_SHELL = 2;
     private const int ID_SYSTEM_PROXY = 3;
@@ -58,13 +61,30 @@ public sealed class TrayIconService : IDisposable
             return;
         }
         SetWindowLongPtr(_hwnd, GWLP_WNDPROC, Marshal.GetFunctionPointerForDelegate(_proc));
-        _icon = LoadIcon(IntPtr.Zero, new IntPtr(IDI_APPLICATION));
+        // Prefer the PE ApplicationIcon; fall back to the shared FlashProxy.ico next to the exe.
+        _icon = LoadIcon(GetModuleHandle(null), new IntPtr(IDI_APPLICATION));
+        if (_icon == IntPtr.Zero)
+        {
+            var icoPath = Path.Combine(AppContext.BaseDirectory, "FlashProxy.ico");
+            if (!File.Exists(icoPath))
+            {
+                icoPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "packaging", "windows", "FlashProxy.ico"));
+            }
+            if (File.Exists(icoPath))
+            {
+                _icon = LoadImage(IntPtr.Zero, icoPath, IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE);
+            }
+        }
+        if (_icon == IntPtr.Zero)
+        {
+            _icon = LoadIcon(IntPtr.Zero, new IntPtr(IDI_APPLICATION));
+        }
         AddOrModify(NIM_ADD);
     }
 
     private void AddOrModify(int message)
     {
-        var data = CreateData("LocalProxy");
+        var data = CreateData("Flash Proxy");
         data.hIcon = _icon;
         _added = Shell_NotifyIcon(message, ref data) || _added;
     }
@@ -242,6 +262,12 @@ public sealed class TrayIconService : IDisposable
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr LoadIcon(IntPtr instance, IntPtr iconName);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr LoadImage(IntPtr instance, string name, int type, int cx, int cy, int flags);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr GetModuleHandle(string? moduleName);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern uint RegisterWindowMessage(string message);

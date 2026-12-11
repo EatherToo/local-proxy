@@ -3,7 +3,7 @@
     x:Class="LocalProxy.Views.ShellPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <NavigationView x:Name="Nav" PaneDisplayMode="Auto" PaneTitle="LocalProxy" OpenPaneLength="200" ExpandedModeThresholdWidth="840"
+    <NavigationView x:Name="Nav" PaneDisplayMode="Auto" PaneTitle="Flash Proxy" OpenPaneLength="200" ExpandedModeThresholdWidth="840"
                     IsBackButtonVisible="Collapsed" IsSettingsVisible="False" ItemInvoked="Nav_ItemInvoked">
         <NavigationView.MenuItems>
             <NavigationViewItem x:Name="RulesItem" x:Uid="NavRules" Icon="Document" Content="规则" Tag="rules"/>

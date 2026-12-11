@@ -365,7 +365,7 @@ func (s *Server) handleCertExport(w http.ResponseWriter, r *http.Request, rid st
 	}
 	s.Bus.Publish("certificate.changed", s.Coord.Config.Revision, s.certStatusData())
 	writeOK(w, rid, map[string]any{
-		"filename":            "LocalProxy-root.crt",
+		"filename":            "FlashProxy-root.crt",
 		"format":              "pem",
 		"certificate_pem":     string(cert.ExportPublicPEM(a)),
 		"pem":                 string(cert.ExportPublicPEM(a)),

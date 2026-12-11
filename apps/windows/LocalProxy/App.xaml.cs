@@ -224,8 +224,8 @@ public partial class App : Application
             Certificates.Apply(session.LatestState.Certificate);
             RefreshTray(Store.State);
             _window.Title = string.IsNullOrEmpty(session.LatestState.Kernel.Version)
-                ? "LocalProxy"
-                : "LocalProxy " + session.LatestState.Kernel.Version;
+                ? "Flash Proxy"
+                : "Flash Proxy " + session.LatestState.Kernel.Version;
         });
     }
 

@@ -1,6 +1,6 @@
-# LocalProxy — Agent 指南
+# Flash Proxy — Agent 指南
 
-本地 HTTP/HTTPS 转发代理：Go 内核 + macOS AppKit / Windows WinUI 3 原生 UI。  
+本地 HTTP/HTTPS 转发代理（产品显示名 **Flash Proxy**；工程/数据目录等技术标识仍为 `LocalProxy`）：Go 内核 + macOS AppKit / Windows WinUI 3 原生 UI。 
 权威设计：`技术方案/`（冲突以 `00` 第 4 节为准；控制契约以 `07` 为准；配置以 `01` 为准）。
 
 ## 1. 产品与运行模型

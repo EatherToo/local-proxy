@@ -30,14 +30,9 @@ final class StatusItemController: NSObject {
         self.onToggle = onToggle
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = item.button {
-            if #available(macOS 11.0, *) {
-                let cfg = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
-                button.image = NSImage(systemSymbolName: "network", accessibilityDescription: "LocalProxy")?
-                    .withSymbolConfiguration(cfg)
-            } else {
-                button.title = "LP"
-            }
-            button.toolTip = "LocalProxy"
+            button.image = TrayIconImage.normal()
+            button.imagePosition = .imageOnly
+            button.toolTip = "Flash Proxy"
         }
 
         let menu = NSMenu()
@@ -67,7 +62,7 @@ final class StatusItemController: NSObject {
         menu.addItem(modeB)
         menu.addItem(.separator())
 
-        let quit = NSMenuItem(title: "退出 LocalProxy", action: #selector(quit), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "退出 Flash Proxy", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
         item.menu = menu
@@ -116,14 +111,7 @@ final class StatusItemController: NSObject {
         systemProxy.isEnabled = !systemProxyBusy && proxy != .applying && proxy != .restoring
 
         let fault = phaseA == .error || phaseA == .recoveryRequired || phaseB == .error || proxy == .error
-        if #available(macOS 11.0, *) {
-            let name = fault ? "exclamationmark.triangle.fill" : "network"
-            let cfg = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
-            item?.button?.image = NSImage(systemSymbolName: name, accessibilityDescription: "LocalProxy")?
-                .withSymbolConfiguration(cfg)
-        } else {
-            item?.button?.title = fault ? "LP!" : "LP"
-        }
+        item?.button?.image = fault ? TrayIconImage.fault() : TrayIconImage.normal()
     }
 
     static func shellExportCommand(port: UInt16) -> String {

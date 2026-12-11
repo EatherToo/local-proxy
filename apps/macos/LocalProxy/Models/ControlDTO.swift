@@ -943,7 +943,7 @@ public struct CertExportResult: Codable, Equatable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        filename = try c.decodeIfPresent(String.self, forKey: .filename) ?? "LocalProxy-root.crt"
+        filename = try c.decodeIfPresent(String.self, forKey: .filename) ?? "FlashProxy-root.crt"
         format = try c.decodeIfPresent(String.self, forKey: .format) ?? "pem"
         if let pem = try c.decodeIfPresent(String.self, forKey: .certificatePEM) {
             certificatePEM = pem

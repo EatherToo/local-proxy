@@ -53,7 +53,7 @@ func EnsureCA(dir, shortID string) (*Authority, error) {
 	tmpl := &x509.Certificate{
 		SerialNumber: serial,
 		Subject: pkix.Name{
-			CommonName: fmt.Sprintf("LocalProxy Local Root %s", shortID),
+			CommonName: fmt.Sprintf("Flash Proxy Local Root %s", shortID),
 		},
 		NotBefore:             time.Now().Add(-5 * time.Minute),
 		NotAfter:              time.Now().Add(10 * 365 * 24 * time.Hour),

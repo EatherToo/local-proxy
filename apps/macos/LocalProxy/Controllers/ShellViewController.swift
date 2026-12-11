@@ -47,7 +47,7 @@ final class ShellViewController: NSViewController {
         mark.image = NSImage(systemSymbolName: "arrow.left.arrow.right", accessibilityDescription: nil)
         mark.symbolConfiguration = .init(pointSize: 16, weight: .semibold)
         mark.contentTintColor = .white
-        let name = NSTextField(labelWithString: "LocalProxy")
+        let name = NSTextField(labelWithString: "Flash Proxy")
         name.font = .systemFont(ofSize: 17, weight: .bold)
         name.textColor = .white
         let brand = NSStackView(views: [mark, name])

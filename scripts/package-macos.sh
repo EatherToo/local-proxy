@@ -78,9 +78,11 @@ cat > "$CONTENTS/Info.plist" <<'PLIST'
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>
-  <string>LocalProxy</string>
+  <string>Flash Proxy</string>
   <key>CFBundleDisplayName</key>
-  <string>LocalProxy</string>
+  <string>Flash Proxy</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>

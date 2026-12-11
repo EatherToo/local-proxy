@@ -10,7 +10,7 @@ final class CertificateSheetLayoutTests: XCTestCase {
         model.apply(status: CertificateStatus(
             state: "untrusted",
             fingerprintSHA256: "d8a684f1207c67f6edee1f33658850fc6ce92bfbe18d889d181fde1d2bf57d11",
-            subject: "LocalProxy Local Root f363dff1"
+            subject: "Flash Proxy Local Root f363dff1"
         ))
         let sheet = CertificateSheetController(model: model)
         defer { sheet.close() }
@@ -21,7 +21,7 @@ final class CertificateSheetLayoutTests: XCTestCase {
         model.apply(status: CertificateStatus(
             state: "untrusted",
             fingerprintSHA256: "d8a684f1207c67f6edee1f33658850fc6ce92bfbe18d889d181fde1d2bf57d11",
-            subject: "LocalProxy Local Root f363dff1"
+            subject: "Flash Proxy Local Root f363dff1"
         ))
         root.layoutSubtreeIfNeeded()
         let views = descendants(root)

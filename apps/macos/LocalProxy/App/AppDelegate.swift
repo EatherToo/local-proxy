@@ -49,7 +49,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func installMainMenu() {
         let main = NSMenu()
-        let appName = "LocalProxy"
+        let appName = "Flash Proxy"
 
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu()

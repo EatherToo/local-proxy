@@ -296,7 +296,7 @@ public sealed class OperationData
 
 public sealed class CertExportResult
 {
-    [JsonPropertyName("filename")] public string Filename { get; set; } = "LocalProxy-root.crt";
+    [JsonPropertyName("filename")] public string Filename { get; set; } = "FlashProxy-root.crt";
     [JsonPropertyName("format")] public string Format { get; set; } = "pem";
     [JsonPropertyName("certificate_pem")] public string CertificatePem { get; set; } = "";
     [JsonPropertyName("fingerprint_sha256")] public string FingerprintSha256 { get; set; } = "";

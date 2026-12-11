@@ -1,8 +1,8 @@
-/* LocalProxy UI strings. Keys stay stable; unknown protocol codes are not inferred here. */
-"app.title" = "LocalProxy";
+/* Flash Proxy UI strings. Keys stay stable; unknown protocol codes are not inferred here. */
+"app.title" = "Flash Proxy";
 "app.subtitle" = "v1.0 · macOS / Windows";
-"menu.open" = "打开 LocalProxy";
-"menu.quit" = "退出 LocalProxy";
+"menu.open" = "打开 Flash Proxy";
+"menu.quit" = "退出 Flash Proxy";
 "menu.launch_at_login" = "登录时打开";
 "menu.mode_a" = "域名转发";
 "menu.mode_b" = "本地服务转发";

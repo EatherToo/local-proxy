@@ -341,7 +341,7 @@ final class CertificateSheetController: NSWindowController, NSWindowDelegate {
             }
             let panel = NSSavePanel()
             panel.allowedFileTypes = ["crt", "pem", "cer"]
-            panel.nameFieldStringValue = model.exportedFilename ?? "LocalProxy-root.crt"
+            panel.nameFieldStringValue = model.exportedFilename ?? "FlashProxy-root.crt"
             panel.canCreateDirectories = true
             // Save panel must attach to the sheet itself (or its parent).
             let host = self.window ?? self.window?.sheetParent

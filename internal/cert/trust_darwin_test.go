@@ -44,7 +44,7 @@ func TestDarwinTrust_StatusInstallUninstallWithFakeSecurity(t *testing.T) {
 			if !trusted {
 				return "SecTrustSettingsCopyCertificates: No Trust Settings were found.\n", nil
 			}
-			return "Number of trusted certs = 1\nCert " + strings.ToUpper(fp) + "\nLocalProxy Local Root\n", nil
+			return "Number of trusted certs = 1\nCert " + strings.ToUpper(fp) + "\nFlash Proxy Local Root\n", nil
 		case strings.HasPrefix(joined, "add-trusted-cert"):
 			inKeychain = true
 			trusted = true
@@ -89,7 +89,7 @@ func mustTestCADR(t *testing.T) []byte {
 	}
 	tmpl := &x509.Certificate{
 		SerialNumber:          big.NewInt(1),
-		Subject:               pkix.Name{CommonName: "LocalProxy Local Root test"},
+		Subject:               pkix.Name{CommonName: "Flash Proxy Local Root test"},
 		NotBefore:             time.Now().Add(-time.Minute),
 		NotAfter:              time.Now().Add(24 * time.Hour),
 		IsCA:                  true,
