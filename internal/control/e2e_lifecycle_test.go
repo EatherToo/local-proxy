@@ -126,7 +126,8 @@ func TestE2EModeLifecycleAndWireShapes(t *testing.T) {
 
 	cand := c.Config
 	cand.ModeB.LocalPort = uint16(port)
-	cand.ModeB.RulesText = fmt.Sprintf("https://example.com  127.0.0.1:%d/ex\n", port)
+	cand.ModeB.Enabled = true
+	cand.SetSingleGroupRules(fmt.Sprintf("https://example.com  127.0.0.1:%d/ex\n", port))
 	cand.ModeA.SystemProxyEnabled = false
 	cand.ModeA.ProxyPort = uint16(proxyPort)
 	st, applied := do(http.MethodPut, "/v1/config", map[string]any{

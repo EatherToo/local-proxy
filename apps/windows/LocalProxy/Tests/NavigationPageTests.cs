@@ -6,10 +6,10 @@ namespace LocalProxy.Tests;
 public class NavigationPageTests
 {
     [Fact]
-    public void PageIdSplitsModeAAndModeB()
+    public void PageIdIsRulesRuntimeLogs()
     {
-        Assert.Equal(new[] { PageId.ModeA, PageId.ModeB, PageId.Runtime, PageId.Logs },
+        Assert.Equal(new[] { PageId.Rules, PageId.Runtime, PageId.Logs },
             Enum.GetValues<PageId>());
-        Assert.Equal(PageId.ModeA, new UiState().Page);
+        Assert.Equal(PageId.Rules, new UiState().Page);
     }
 }

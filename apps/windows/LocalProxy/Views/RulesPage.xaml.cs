@@ -7,52 +7,21 @@ namespace LocalProxy.Views;
 
 public sealed partial class RulesPage : Page
 {
-    private readonly ProxyMode _mode;
     private readonly LaunchAtLoginService _login = new();
     private bool _suppress;
     private string? _displayed;
+    private bool _suppressGroupSelection;
 
-    private Controls.RuleEditor Editor => Card.RuleEditor;
-
-    public RulesPage(ProxyMode mode)
+    public RulesPage()
     {
-        _mode = mode;
         InitializeComponent();
-        TitleText.Text = mode == ProxyMode.A ? "域名转发" : "本地服务";
-        SubtitleText.Text = mode == ProxyMode.A
-            ? "按域名将 HTTP/HTTPS 请求转发到后端；可改代理端口并接管系统代理。"
-            : "在本机端口按路径前缀转发到后端；可改监听端口。";
-        LoginBox.Visibility = mode == ProxyMode.A ? Visibility.Visible : Visibility.Collapsed;
         Editor.TextChanged += (_, _) => Edit(Editor);
-        Card.IntentChanged += (_, value) => _ = Toggle(value);
-        if (mode == ProxyMode.A)
-        {
-            Card.PortChanged += (_, text) =>
-            {
-                if (!_suppress) App.Rules.EditProxyPort(text);
-            };
-            Card.PortEditFinished += (_, _) => App.Rules.FinishProxyPortEdit();
-            Card.UndoPortRequested += (_, _) => App.Rules.UndoProxyPortEdit();
-            Card.CertificateRequested += async (_, _) =>
-            {
-                var dialog = new CertificateDialog { XamlRoot = XamlRoot };
-                await dialog.ShowAsync(App.Certificates);
-            };
-        }
-        else
-        {
-            Card.PortChanged += (_, text) =>
-            {
-                if (!_suppress) App.Rules.EditPort(text);
-            };
-            Card.PortEditFinished += (_, _) => App.Rules.FinishPortEdit();
-            Card.UndoPortRequested += (_, _) => App.Rules.UndoPortEdit();
-        }
         Diagnostics.DiagnosticInvoked += (_, item) => Reveal(item);
         App.Rules.PropertyChanged += (_, _) => Bind(App.Rules);
         App.Modes.PropertyChanged += (_, _) => RenderRuntime();
         App.Certificates.PropertyChanged += (_, _) => RenderRuntime();
         Bind(App.Rules);
+        RenderRuntime();
     }
 
     public void Bind(ViewModels.RulesViewModel rules)
@@ -60,24 +29,94 @@ public sealed partial class RulesPage : Page
         if (_suppress) return;
         _suppress = true;
         Editor.IsEnabled = rules.IsReady;
-        var cfg = rules.Draft.Candidate;
-        var text = _mode == ProxyMode.A ? cfg.ModeA.RulesText : cfg.ModeB.RulesText;
+        var text = rules.SelectedGroup?.RulesText ?? "";
         if (_displayed != text) Editor.Text = _displayed = text;
+        var gid = rules.SelectedGroupId;
         Editor.Diagnostics = rules.Draft.Diagnostics
-            .Where(item => _mode == ProxyMode.A ? item.Mode == "a" || item.Mode is null : item.Mode == "b")
+            .Where(item => item.GroupId is null || item.GroupId == gid)
             .ToList();
         Diagnostics.ItemsSource = Editor.Diagnostics;
         Preview.Render(rules.Draft.Preview, applied: !rules.Draft.Dirty);
         ApplyButton.IsEnabled = rules.CanApply;
         RestoreButton.IsEnabled = rules.CanRestore;
         SaveStatus.Text = rules.Status;
-        if (_mode == ProxyMode.A)
-            LoginBox.IsChecked = rules.Draft.Candidate.Platform.LaunchAtLogin;
-        Card.Render(_mode, App.Modes, rules, App.Certificates.State);
+        LoginBox.IsChecked = rules.Draft.Candidate.Platform.LaunchAtLogin;
+        ReloadGroups(rules);
+        DeleteGroupButton.IsEnabled = rules.Draft.Candidate.RuleGroups.Count > 1;
         _suppress = false;
+        RenderRuntime();
     }
 
-    private void RenderRuntime() => Card.RenderRuntime(App.Modes, App.Certificates.State);
+    private void ReloadGroups(ViewModels.RulesViewModel rules)
+    {
+        _suppressGroupSelection = true;
+        GroupList.Items.Clear();
+        foreach (var group in rules.Draft.Candidate.RuleGroups)
+        {
+            var applied = rules.AppliedConfig?.RuleGroups.FirstOrDefault(g => g.Id == group.Id)?.Enabled == true;
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            row.Children.Add(new TextBlock
+            {
+                Text = "●",
+                Foreground = applied
+                    ? (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SystemFillColorSuccessBrush"]
+                    : (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextFillColorTertiaryBrush"],
+                VerticalAlignment = VerticalAlignment.Center,
+                FontSize = 10,
+            });
+            row.Children.Add(new TextBlock
+            {
+                Text = group.Name,
+                VerticalAlignment = VerticalAlignment.Center,
+                Width = 70,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                FontSize = 12,
+            });
+            var toggle = new ToggleSwitch
+            {
+                IsOn = group.Enabled,
+                OnContent = "",
+                OffContent = "",
+                Tag = group.Id,
+                MinWidth = 0,
+            };
+            toggle.Toggled += GroupEnable_Toggled;
+            row.Children.Add(toggle);
+            row.Tag = group.Id;
+            GroupList.Items.Add(row);
+            if (group.Id == rules.SelectedGroupId)
+                GroupList.SelectedItem = row;
+        }
+        _suppressGroupSelection = false;
+    }
+
+    private void GroupList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressGroupSelection) return;
+        if (GroupList.SelectedItem is FrameworkElement fe && fe.Tag is string id)
+            App.Rules.SelectGroup(id);
+    }
+
+    private void GroupEnable_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_suppress || sender is not ToggleSwitch toggle || toggle.Tag is not string id) return;
+        App.Rules.SetGroupEnabled(id, toggle.IsOn);
+    }
+
+    private void RenderRuntime()
+    {
+        _suppress = true;
+        var modes = App.Modes;
+        BadgeA.Text = PhaseText.Title(modes.Phase(ProxyMode.A), modes.SystemProxyA);
+        BadgeB.Text = PhaseText.Title(modes.Phase(ProxyMode.B));
+        FaultA.Text = modes.FaultText(ProxyMode.A) ?? "";
+        FaultB.Text = modes.FaultText(ProxyMode.B) ?? "";
+        IntentA.IsOn = modes.Intent(ProxyMode.A);
+        IntentB.IsOn = modes.Intent(ProxyMode.B);
+        IntentA.IsEnabled = !modes.IsPending(ProxyMode.A);
+        IntentB.IsEnabled = !modes.IsPending(ProxyMode.B);
+        _suppress = false;
+    }
 
     public void RestoreEditorFocus() => Editor.Focus(FocusState.Programmatic);
 
@@ -85,33 +124,55 @@ public sealed partial class RulesPage : Page
     {
         if (_suppress) return;
         var text = editor.Text;
-        // RichEdit uses CR paragraph breaks. Programmatic TextChanged can arrive after SetText.
         if (_displayed?.ReplaceLineEndings("\n") == text) return;
         _displayed = text;
-        App.Rules.EditText(_mode, text, editor.IsComposing);
+        App.Rules.EditSelectedRules(text, editor.IsComposing);
     }
 
-    private async Task Toggle(bool value)
+    private async void IntentA_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_suppress) return;
+        await Toggle(ProxyMode.A, IntentA.IsOn);
+    }
+
+    private async void IntentB_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_suppress) return;
+        await Toggle(ProxyMode.B, IntentB.IsOn);
+    }
+
+    private async Task Toggle(ProxyMode mode, bool value)
     {
         if (App.Current is not App app)
         {
             Bind(App.Rules);
             return;
         }
-        await app.RequestToggleModeAsync(_mode, value);
+        await app.RequestToggleModeAsync(mode, value);
         Bind(App.Rules);
         RenderRuntime();
+    }
+
+    private async void SettingsA_Click(object sender, RoutedEventArgs e) =>
+        await ShowSettings(ProxyMode.A);
+
+    private async void SettingsB_Click(object sender, RoutedEventArgs e) =>
+        await ShowSettings(ProxyMode.B);
+
+    private async Task ShowSettings(ProxyMode mode, bool focusPort = false)
+    {
+        var dialog = new ModeSettingsDialog { XamlRoot = XamlRoot };
+        await dialog.ShowAsync(mode, focusPort);
+        Bind(App.Rules);
     }
 
     private void Reveal(DiagnosticDto item)
     {
         if (item.Line is not int line || item.Column is not int column || item.EndColumn is not int end)
             return;
-        var forThisPage = _mode == ProxyMode.A ? item.Mode is "a" or null : item.Mode == "b";
-        if (!forThisPage) return;
-        var text = _mode == ProxyMode.A
-            ? App.Rules.Draft.Candidate.ModeA.RulesText
-            : App.Rules.Draft.Candidate.ModeB.RulesText;
+        var gid = App.Rules.SelectedGroupId;
+        if (item.GroupId is not null && item.GroupId != gid) return;
+        var text = App.Rules.SelectedGroup?.RulesText ?? "";
         var span = DiagnosticRange.Span(text, line, column, end);
         Editor.RevealRange(span.Location, span.Length);
     }
@@ -122,10 +183,10 @@ public sealed partial class RulesPage : Page
         var submittedLocal = rules.PortText;
         var submittedProxy = rules.ProxyPortText;
         await rules.ApplyAsync();
-        if (_mode == ProxyMode.A && rules.ProxyPortIssue != null && rules.ProxyPortText == submittedProxy)
-            Card.FocusPort();
-        else if (_mode == ProxyMode.B && rules.PortIssue != null && rules.PortText == submittedLocal)
-            Card.FocusPort();
+        if (rules.ProxyPortIssue != null && rules.ProxyPortText == submittedProxy)
+            await ShowSettings(ProxyMode.A, focusPort: true);
+        else if (rules.PortIssue != null && rules.PortText == submittedLocal)
+            await ShowSettings(ProxyMode.B, focusPort: true);
         if (rules.ConflictRemote is not { } remote) return;
         var dialog = new ConflictDialog { XamlRoot = XamlRoot };
         var choice = await dialog.ShowAsync(remote.Revision, Describe(rules.Draft.Candidate), Describe(remote));
@@ -134,12 +195,60 @@ public sealed partial class RulesPage : Page
 
     private void Restore_Click(object sender, RoutedEventArgs e) => App.Rules.RestoreDraft();
 
-    private static string Describe(ConfigV2 cfg) =>
-        $"模式 A（端口 {cfg.ModeA.ProxyPort}）\n{cfg.ModeA.RulesText}\n模式 B（端口 {cfg.ModeB.LocalPort}）\n{cfg.ModeB.RulesText}";
+    private void AddGroup_Click(object sender, RoutedEventArgs e) => App.Rules.AddGroup();
+
+    private async void RenameGroup_Click(object sender, RoutedEventArgs e)
+    {
+        var group = App.Rules.SelectedGroup;
+        if (group == null) return;
+        var box = new TextBox { Text = group.Name };
+        var dialog = new ContentDialog
+        {
+            Title = "重命名规则组",
+            Content = box,
+            PrimaryButtonText = "确定",
+            CloseButtonText = "取消",
+            XamlRoot = XamlRoot,
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        if (!App.Rules.RenameGroup(group.Id, box.Text))
+        {
+            var fail = new ContentDialog
+            {
+                Title = "无法重命名",
+                Content = "名称不能为空或与其他组重复。",
+                CloseButtonText = "关闭",
+                XamlRoot = XamlRoot,
+            };
+            await fail.ShowAsync();
+        }
+    }
+
+    private async void DeleteGroup_Click(object sender, RoutedEventArgs e)
+    {
+        var group = App.Rules.SelectedGroup;
+        if (group == null || App.Rules.Draft.Candidate.RuleGroups.Count <= 1) return;
+        var dialog = new ContentDialog
+        {
+            Title = $"删除规则组「{group.Name}」？",
+            Content = "删除后需点击「应用」才会写入配置。至少保留一组。",
+            PrimaryButtonText = "删除",
+            CloseButtonText = "取消",
+            XamlRoot = XamlRoot,
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        _ = App.Rules.DeleteGroup(group.Id);
+    }
+
+    private static string Describe(ConfigV2 cfg)
+    {
+        var groups = string.Join("\n---\n", cfg.RuleGroups.Select(g => $"[{g.Name}] enabled={g.Enabled}\n{g.RulesText}"));
+        return $"A 端口 {cfg.ModeA.ProxyPort} / B 端口 {cfg.ModeB.LocalPort}\n{groups}";
+    }
 
     private async void Login_Changed(object sender, RoutedEventArgs e)
     {
-        if (_suppress || _mode != ProxyMode.A) return;
+        if (_suppress) return;
         var status = await _login.ReadStatusAsync(App.Rules.Draft.Candidate);
         _suppress = true;
         LoginBox.IsChecked = status.Requested;

@@ -84,7 +84,7 @@ final class StatusItemController: NSObject {
     ) {
         statusSummary.title = "内核 · \(short(phaseA == .error || phaseB == .error ? .error : phaseA == .running || phaseB == .running ? .running : phaseA))"
         modeA.title = "模式① 域名转发 · \(PhaseText.title(phaseA, systemProxy: proxy))"
-        modeB.title = "模式② 本地服务 · \(PhaseText.title(phaseB))"
+        modeB.title = "模式② 本地服务转发 · \(PhaseText.title(phaseB))"
 
         if let shellPort {
             copyShell.title = "复制 Shell 命令"

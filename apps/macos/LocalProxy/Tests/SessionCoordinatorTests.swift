@@ -129,7 +129,7 @@ final class SessionCoordinatorTests: XCTestCase {
 
     func testConfigV2UsesSnakeCase() throws {
         let json = """
-        {"version":2,"revision":1,"mode_a":{"enabled":false,"rules_text":"# a\\n","inject_cors":true,"system_proxy_enabled":true},"mode_b":{"enabled":true,"rules_text":"# b\\n","inject_cors":false,"local_port":10087},"platform":{"launch_at_login":false}}
+        {"version":2,"revision":1,"rule_groups":[{"id":"default","name":"Default","enabled":true,"rules_text":"# a\\n"}],"mode_a":{"enabled":false,"inject_cors":true,"system_proxy_enabled":true},"mode_b":{"enabled":true,"inject_cors":false,"local_port":10087},"platform":{"launch_at_login":false}}
         """
         let config = try JSONDecoder().decode(ConfigV2.self, from: Data(json.utf8))
         XCTAssertEqual(config.version, 2)
@@ -139,9 +139,11 @@ final class SessionCoordinatorTests: XCTestCase {
         XCTAssertFalse(config.modeB.injectCORS)
         XCTAssertEqual(config.modeA.proxyPort, 10088)
         XCTAssertEqual(config.modeB.localPort, 10087)
+        XCTAssertEqual(config.ruleGroups.first?.rulesText, "# a\n")
         let encoded = try JSONEncoder().encode(config)
         let text = String(decoding: encoded, as: UTF8.self)
         XCTAssertTrue(text.contains("\"mode_a\""))
+        XCTAssertTrue(text.contains("\"rule_groups\""))
         XCTAssertTrue(text.contains("\"rules_text\""))
         XCTAssertTrue(text.contains("\"inject_cors\""))
         XCTAssertTrue(text.contains("\"system_proxy_enabled\""))
@@ -150,6 +152,7 @@ final class SessionCoordinatorTests: XCTestCase {
         XCTAssertTrue(text.contains("\"launch_at_login\""))
         XCTAssertFalse(text.contains("modeA"))
         XCTAssertFalse(text.contains("rulesText"))
+        XCTAssertFalse(text.contains("ruleGroups"))
     }
 
     @MainActor

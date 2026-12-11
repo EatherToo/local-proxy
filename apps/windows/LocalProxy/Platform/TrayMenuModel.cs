@@ -35,7 +35,7 @@ public static class TrayMenuModel
             new TrayMenuItem(IdSystemProxy, proxyTitle, Enabled: !systemProxyBusy, Checked: proxyOn),
             new TrayMenuItem("", "", Separator: true),
             new TrayMenuItem(IdModeA, "域名转发（A） · " + PhaseText.Title(phaseA, proxy)),
-            new TrayMenuItem(IdModeB, "本地服务（B） · " + PhaseText.Title(phaseB)),
+            new TrayMenuItem(IdModeB, "本地服务转发（B） · " + PhaseText.Title(phaseB)),
             new TrayMenuItem("", "", Separator: true),
             new TrayMenuItem(IdQuit, "退出"),
         };

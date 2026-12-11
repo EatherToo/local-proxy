@@ -24,7 +24,9 @@ internal sealed class RuleWire : HttpMessageHandler
     public RulesViewModel Load(ControlClient client)
     {
         var vm = new RulesViewModel();
-        vm.Initialize(new ConfigV2 { Revision = 7 }, new RuleConfigService(client));
+        var cfg = ConfigV2.FirstRun();
+        cfg.Revision = 7;
+        vm.Initialize(cfg, new RuleConfigService(client));
         return vm;
     }
 
@@ -62,7 +64,11 @@ internal sealed class RuleWire : HttpMessageHandler
         {
             Assert.Equal("/v1/config", req.RequestUri!.AbsolutePath);
             var cfg = method == "PUT" ? body.GetProperty("candidate").Deserialize<ConfigV2>()! :
-                new ConfigV2 { ModeA = new() { RulesText = "external A" }, Platform = new() { LaunchAtLogin = true } };
+                new ConfigV2
+                {
+                    RuleGroups = new List<RuleGroup> { new() { Id = "default", Name = "Default", Enabled = true, RulesText = "external A" } },
+                    Platform = new() { LaunchAtLogin = true },
+                };
             cfg.Revision = method == "PUT" ? 8UL : 9UL;
             result = new { data = new { config = cfg, revision = cfg.Revision } };
         }

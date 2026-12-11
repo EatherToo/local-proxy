@@ -43,7 +43,7 @@
                     <Button x:Name="UndoPortButton" Visibility="Collapsed" Content="撤销此次端口修改" Click="UndoPort_Click"/>
                 </StackPanel>
             </Border>
-            <StackPanel Spacing="4">
+            <StackPanel x:Name="RulesSection" Spacing="4">
                 <TextBlock Text="转发规则" FontWeight="SemiBold"/>
                 <TextBlock x:Name="Syntax" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"/>
                 <local:RuleEditor x:Name="Editor" MinHeight="140"/>

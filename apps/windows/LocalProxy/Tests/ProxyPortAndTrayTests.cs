@@ -15,7 +15,7 @@ public class ProxyPortAndTrayTests
     public void ModeAProxyPortDefaultsWhenJsonOmitsField()
     {
         var json = """
-        {"version":2,"revision":1,"mode_a":{"enabled":false,"rules_text":"# a\n","inject_cors":true,"system_proxy_enabled":true},"mode_b":{"enabled":true,"rules_text":"# b\n","inject_cors":false,"local_port":10087},"platform":{"launch_at_login":false}}
+        {"version":2,"revision":1,"rule_groups":[{"id":"default","name":"Default","enabled":true,"rules_text":"# a\n"}],"mode_a":{"enabled":false,"inject_cors":true,"system_proxy_enabled":true},"mode_b":{"enabled":true,"inject_cors":false,"local_port":10087},"platform":{"launch_at_login":false}}
         """;
         var config = JsonSerializer.Deserialize<ConfigV2>(json, ControlJson.Options);
         Assert.NotNull(config);
@@ -40,12 +40,12 @@ public class ProxyPortAndTrayTests
             await vm.ApplyAsync();
             Assert.Empty(wire.Calls);
             Assert.True(vm.Draft.Dirty);
-            Assert.Equal(rules, vm.Draft.Candidate.ModeA.RulesText);
+            Assert.Equal(rules, vm.SelectedGroup!.RulesText);
             Assert.Equal(raw, vm.ProxyPortText);
         }
         vm.EditProxyPort("10088");
         Assert.Equal((ushort)10088, vm.Draft.Candidate.ModeA.ProxyPort);
-        Assert.Equal(rules, vm.Draft.Candidate.ModeA.RulesText);
+        Assert.Equal(rules, vm.SelectedGroup!.RulesText);
         await vm.ApplyAsync();
         Assert.Equal(new[] { "POST", "PUT" }, wire.Calls.Select(r => r.Method));
         var candidate = wire.Calls[1].Body.GetProperty("candidate").GetProperty("mode_a");
@@ -66,12 +66,12 @@ public class ProxyPortAndTrayTests
         vm.FinishProxyPortEdit();
         Assert.Equal(0, vm.Draft.PortAffectedLines);
         Assert.Equal((ushort)11086, vm.Draft.Candidate.ModeA.ProxyPort);
-        Assert.Equal(rules, vm.Draft.Candidate.ModeA.RulesText);
+        Assert.Equal(rules, vm.SelectedGroup!.RulesText);
         Assert.True(vm.CanUndoProxyPort);
         vm.UndoProxyPortEdit();
         Assert.Equal("10088", vm.ProxyPortText);
         Assert.Equal((ushort)10088, vm.Draft.Candidate.ModeA.ProxyPort);
-        Assert.Equal(rules, vm.Draft.Candidate.ModeA.RulesText);
+        Assert.Equal(rules, vm.SelectedGroup!.RulesText);
         Assert.Empty(wire.Calls);
     }
 
@@ -102,7 +102,7 @@ public class ProxyPortAndTrayTests
         Assert.Equal(new[] { "POST", "PUT" }, wire.Calls.Select(r => r.Method));
         Assert.True(vm.Draft.Dirty);
         Assert.Equal((ushort)12000, vm.Draft.Candidate.ModeA.ProxyPort);
-        Assert.Equal(rules, vm.Draft.Candidate.ModeA.RulesText);
+        Assert.Equal(rules, vm.SelectedGroup!.RulesText);
         Assert.Contains("port_in_use", vm.Status);
     }
 

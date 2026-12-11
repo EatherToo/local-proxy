@@ -11,6 +11,7 @@ func MigrateV1(raw []byte) (Config, error) {
 		ModeA       json.RawMessage `json:"mode_a"`
 		ModeB       json.RawMessage `json:"mode_b"`
 		Platform    json.RawMessage `json:"platform"`
+		RuleGroups  json.RawMessage `json:"rule_groups"`
 	}
 	if err := json.Unmarshal(raw, &legacy); err != nil {
 		return Config{}, err

@@ -5,16 +5,15 @@ namespace LocalProxy.Views;
 
 public sealed partial class ShellPage : Page
 {
-    private readonly RulesPage _modeA = new(ProxyMode.A);
-    private readonly RulesPage _modeB = new(ProxyMode.B);
+    private readonly RulesPage _rules = new();
     private readonly RuntimePage _runtime = new();
     private readonly LogsPage _logs = new();
-    public PageId SelectedPage { get; private set; } = PageId.ModeA;
+    public PageId SelectedPage { get; private set; } = PageId.Rules;
 
     public ShellPage()
     {
         InitializeComponent();
-        Navigate(PageId.ModeA);
+        Navigate(PageId.Rules);
     }
 
     public void Navigate(PageId page)
@@ -23,17 +22,15 @@ public sealed partial class ShellPage : Page
         App.Store.Select(page);
         Host.Content = page switch
         {
-            PageId.ModeB => _modeB,
             PageId.Runtime => _runtime,
             PageId.Logs => _logs,
-            _ => _modeA,
+            _ => _rules,
         };
         Nav.SelectedItem = page switch
         {
-            PageId.ModeB => ModeBItem,
             PageId.Runtime => RuntimeItem,
             PageId.Logs => LogsItem,
-            _ => ModeAItem,
+            _ => RulesItem,
         };
     }
 
@@ -42,10 +39,9 @@ public sealed partial class ShellPage : Page
         var tag = (args.InvokedItemContainer as NavigationViewItem)?.Tag as string;
         Navigate(tag switch
         {
-            "modeB" => PageId.ModeB,
             "runtime" => PageId.Runtime,
             "logs" => PageId.Logs,
-            _ => PageId.ModeA,
+            _ => PageId.Rules,
         });
     }
 }

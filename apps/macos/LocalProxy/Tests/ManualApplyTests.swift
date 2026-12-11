@@ -11,18 +11,16 @@ final class ManualApplyTests: XCTestCase {
         vm.applyHandler = { command in
             guard case let .applyConfig(body) = command.kind else { return .failed(code: "wrong_command", key: "", preservedBodyHash: "") }
             submissions.append(body)
-            vm.edit(mode: .a, text: "# 下一稿", composing: false)
+            vm.editSelectedRules("# 下一稿", composing: false)
             await vm.applyNow() // duplicate click during the same submission
             return .succeeded(revision: 2, key: "test")
         }
-        vm.edit(mode: .a, text: "# 第一稿", composing: false)
-        vm.edit(mode: .b, text: "", composing: false)
+        vm.editSelectedRules("# 第一稿", composing: false)
         await vm.applyNow()
         XCTAssertEqual(submissions.count, 1)
-        XCTAssertEqual(submissions.first?.candidate.modeA.rulesText, "# 第一稿")
-        XCTAssertEqual(submissions.first?.candidate.modeB.rulesText, "")
+        XCTAssertEqual(submissions.first?.candidate.ruleGroups.first?.rulesText, "# 第一稿")
         XCTAssertEqual(vm.draft.baseRevision, 2)
-        XCTAssertEqual(vm.draft.candidate.modeA.rulesText, "# 下一稿")
+        XCTAssertEqual(vm.selectedGroup?.rulesText, "# 下一稿")
         XCTAssertTrue(vm.draft.dirty)
     }
 
@@ -31,9 +29,9 @@ final class ManualApplyTests: XCTestCase {
         var requests = 0
         vm.validateHandler = { body in requests += 1; return self.validation(body, stale: true) }
         vm.applyHandler = { _ in XCTFail("不应提交"); return .succeeded(revision: 7, key: "") }
-        vm.edit(mode: .a, text: "输入中", composing: true)
+        vm.editSelectedRules("输入中", composing: true)
         await vm.applyNow()
-        vm.edit(mode: .a, text: "# 已确认", composing: false)
+        vm.editSelectedRules("# 已确认", composing: false)
         vm.editPort("x")
         await vm.applyNow()
         XCTAssertEqual(requests, 0)
@@ -42,15 +40,14 @@ final class ManualApplyTests: XCTestCase {
         XCTAssertEqual(requests, 1)
         XCTAssertTrue(vm.needsReload)
         XCTAssertTrue(vm.draft.dirty)
-        XCTAssertEqual(vm.draft.candidate.modeA.rulesText, "# 已确认")
+        XCTAssertEqual(vm.selectedGroup?.rulesText, "# 已确认")
         var remote = ConfigV2.firstRun().withRevision(12)
-        remote.modeB.rulesText = "# 外部规则"
+        remote.setSingleGroupRules("# 外部规则")
         vm.reloadHandler = { remote }
         await vm.reloadAfterConflict(keepingEdits: true)
         XCTAssertFalse(vm.needsReload)
         XCTAssertEqual(vm.draft.baseRevision, 12)
-        XCTAssertEqual(vm.draft.candidate.modeA.rulesText, "# 已确认")
-        XCTAssertEqual(vm.draft.candidate.modeB.rulesText, "# 外部规则")
+        XCTAssertEqual(vm.selectedGroup?.rulesText, "# 已确认")
         XCTAssertTrue(vm.canApply)
         XCTAssertEqual(requests, 1)
     }
@@ -66,14 +63,26 @@ final class ManualApplyTests: XCTestCase {
             return .pendingConfirmation(key: "original-key", preservedBodyHash: command.bodyHash)
         }
         vm.reloadHandler = { submitted?.candidate.withRevision(2) }
-        vm.edit(mode: .a, text: "# clicked", composing: false)
+        vm.editSelectedRules("# clicked", composing: false)
         await vm.applyNow()
-        vm.edit(mode: .a, text: "# newer", composing: false)
+        vm.editSelectedRules("# newer", composing: false)
         await vm.applyNow()
         XCTAssertEqual(writes, 1)
         XCTAssertEqual(vm.draft.baseRevision, 2)
         XCTAssertTrue(vm.draft.dirty)
-        XCTAssertEqual(vm.draft.candidate.modeA.rulesText, "# newer")
+        XCTAssertEqual(vm.selectedGroup?.rulesText, "# newer")
+    }
+
+    func testGroupSwitchKeepsUnappliedDraft() {
+        let vm = RulesViewModel(config: .firstRun())
+        vm.editSelectedRules("# group-a", composing: false)
+        let firstID = vm.selectedGroupID
+        vm.addGroup(name: "Second")
+        XCTAssertNotEqual(vm.selectedGroupID, firstID)
+        XCTAssertEqual(vm.selectedGroup?.rulesText, "")
+        vm.selectGroup(firstID)
+        XCTAssertEqual(vm.selectedGroup?.rulesText, "# group-a")
+        XCTAssertTrue(vm.draft.dirty)
     }
 
     private func validation(_ body: ValidateBody, stale: Bool = false) -> ValidateResult {
@@ -155,29 +164,18 @@ final class ManualApplyTests: XCTestCase {
         func applyButton() throws -> NSButton {
             try XCTUnwrap(views(shell.view).compactMap { $0 as? NSButton }.first { $0.identifier?.rawValue == "ApplyRules" })
         }
-        func editor(on page: RulesViewController) throws -> NSTextView {
-            let card = try XCTUnwrap(views(page.view).compactMap { $0 as? ModeCardView }.first)
-            return card.editor.test_textView
-        }
-        shell.selectPage(.modeA)
+        shell.selectPage(.rules)
         window.layoutIfNeeded()
-        let a = try editor(on: shell.modeAPage)
-        XCTAssertTrue(window.makeFirstResponder(a))
-        a.selectAll(nil as Any?)
-        a.insertText("# 中文草稿", replacementRange: a.selectedRange())
-        shell.selectPage(.modeB)
-        window.layoutIfNeeded()
-        let b = try editor(on: shell.modeBPage)
-        XCTAssertTrue(window.makeFirstResponder(b))
-        b.selectAll(nil as Any?)
-        b.deleteBackward(nil as Any?)
+        let editor = shell.rulesPage.test_editor.test_textView
+        XCTAssertTrue(window.makeFirstResponder(editor))
+        editor.selectAll(nil as Any?)
+        editor.insertText("# 中文草稿", replacementRange: editor.selectedRange())
         modes.consume(mode: .a, phase: "stopped", enabled: false, systemProxy: "off", listenAddress: nil)
         try await Task.sleep(nanoseconds: 1_100_000_000)
         let before: ConfigEnvelope = try await client.send(.config)
         XCTAssertEqual(before, original)
         XCTAssertEqual(validations, 0)
-        XCTAssertEqual(a.string, "# 中文草稿")
-        XCTAssertEqual(b.string, "")
+        XCTAssertEqual(editor.string, "# 中文草稿")
         var button = try applyButton()
         XCTAssertTrue(button.isEnabled)
         button.performClick(nil as Any?)
@@ -187,15 +185,14 @@ final class ManualApplyTests: XCTestCase {
         let after: ConfigEnvelope = try await client.send(.config)
         XCTAssertEqual(validations, 1)
         XCTAssertEqual(after.revision, original.revision + 1, vm.message)
-        XCTAssertEqual(after.config.modeA.rulesText, "# 中文草稿")
-        XCTAssertEqual(after.config.modeB.rulesText, "")
+        XCTAssertEqual(after.config.ruleGroups.first?.rulesText, "# 中文草稿")
         XCTAssertFalse(vm.draft.dirty, vm.message)
         await fulfillment(of: [pushed], timeout: 3)
-        shell.selectPage(.modeA)
+        shell.selectPage(.rules)
         window.layoutIfNeeded()
-        XCTAssertTrue(window.makeFirstResponder(a))
-        a.selectAll(nil as Any?)
-        a.insertText("invalid one token", replacementRange: a.selectedRange())
+        XCTAssertTrue(window.makeFirstResponder(editor))
+        editor.selectAll(nil as Any?)
+        editor.insertText("invalid one token", replacementRange: editor.selectedRange())
         button = try applyButton()
         button.performClick(nil as Any?)
         for _ in 0..<100 where vm.draft.valid == nil {
@@ -206,11 +203,10 @@ final class ManualApplyTests: XCTestCase {
         XCTAssertTrue(vm.draft.dirty)
         let unchanged: ConfigEnvelope = try await client.send(.config)
         XCTAssertEqual(after, unchanged)
-        // A port-only change also enables Apply before the field loses focus.
         vm.acceptRemote(after.config)
-        shell.selectPage(.modeB)
+        shell.selectPage(.rules)
         window.layoutIfNeeded()
-        let port = try XCTUnwrap(views(shell.modeBPage.view).compactMap { $0 as? NSTextField }.first { $0.isEditable && $0.stringValue == "10087" })
+        let port = try XCTUnwrap(views(shell.rulesPage.view).compactMap { $0 as? NSTextField }.first { $0.isEditable && $0.stringValue == "10087" })
         XCTAssertTrue(window.makeFirstResponder(port))
         let fieldEditor = try XCTUnwrap(port.currentEditor() as? NSTextView)
         fieldEditor.selectAll(nil as Any?)

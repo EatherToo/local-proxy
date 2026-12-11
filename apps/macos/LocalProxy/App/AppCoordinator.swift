@@ -332,7 +332,7 @@ final class AppCoordinator {
             store.dispatch(.runtime(snapshot))
         }
         window.render()
-        let label = mode == .a ? "域名转发" : "本地服务"
+        let label = mode == .a ? "域名转发" : "本地服务转发"
         switch outcome {
         case let .failed(code, _, _, message) where !code.isEmpty && code != "busy":
             let detail = modes.lastError(for: mode)
@@ -340,14 +340,14 @@ final class AppCoordinator {
             store.dispatch(.notice("\(label)未能\(enabled ? "启动" : "停止")：\(text)"))
             announcer.announce(text)
             showMainWindow()
-            if mode == .a { window.show(page: .modeA) } else { window.show(page: .modeB) }
+            window.show(page: .rules)
         case let .conflict(code, _, _, message):
             let detail = modes.lastError(for: mode)
             let text = PhaseText.error(code: detail?.code ?? code, message: detail?.message.isEmpty == false ? detail!.message : message)
             store.dispatch(.notice("\(label)未能\(enabled ? "启动" : "停止")：\(text)"))
             announcer.announce(text)
             showMainWindow()
-            if mode == .a { window.show(page: .modeA) } else { window.show(page: .modeB) }
+            window.show(page: .rules)
         case .pendingConfirmation:
             store.dispatch(.notice("\(label)结果待确认，请稍后重试"))
             showMainWindow()

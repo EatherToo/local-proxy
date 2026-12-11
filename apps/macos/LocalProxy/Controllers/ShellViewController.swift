@@ -2,8 +2,7 @@ import AppKit
 
 @MainActor
 final class ShellViewController: NSViewController {
-    let modeAPage: RulesViewController
-    let modeBPage: RulesViewController
+    let rulesPage: RulesViewController
     let runtimePage: RuntimeViewController
     let logsPage: LogsViewController
     private let store: AppStore
@@ -12,14 +11,16 @@ final class ShellViewController: NSViewController {
     private let connectionDot = NSImageView()
     private let noticeBanner = NSTextField(wrappingLabelWithString: "")
     private var displayedConnection: ConnectionPhase?
-    private var displayedNotice = ""
+    private var displayedNotice: String?
     private var navButtons: [PageID: NavItemButton] = [:]
-    private var current: PageID = .modeA
+    private var current: PageID = .rules
+    private var contentTopToRoot: NSLayoutConstraint!
+    private var contentTopToNotice: NSLayoutConstraint!
+    private var noticeHeightZero: NSLayoutConstraint!
 
     init(store: AppStore, rules: RulesViewModel, modes: ModeViewModel, runtime: RuntimeViewModel, logs: LogsViewModel, certificates: CertificateViewModel) {
         self.store = store
-        modeAPage = RulesViewController(mode: .a, rules: rules, modes: modes, certificates: certificates)
-        modeBPage = RulesViewController(mode: .b, rules: rules, modes: modes, certificates: certificates)
+        rulesPage = RulesViewController(rules: rules, modes: modes, certificates: certificates)
         runtimePage = RuntimeViewController(runtime: runtime, modes: modes, store: store)
         logsPage = LogsViewController(logs: logs)
         super.init(nibName: nil, bundle: nil)
@@ -60,8 +61,7 @@ final class ShellViewController: NSViewController {
         navStack.alignment = .leading
         navStack.translatesAutoresizingMaskIntoConstraints = false
         let items: [(PageID, String, String)] = [
-            (.modeA, "globe", "域名转发"),
-            (.modeB, "desktopcomputer", "本地服务"),
+            (.rules, "list.bullet.rectangle.portrait", "规则"),
             (.runtime, "waveform.path.ecg", "运行状态"),
             (.logs, "list.bullet.rectangle", "连接日志"),
         ]
@@ -135,25 +135,33 @@ final class ShellViewController: NSViewController {
             divider.topAnchor.constraint(equalTo: root.topAnchor),
             divider.bottomAnchor.constraint(equalTo: root.bottomAnchor),
             divider.widthAnchor.constraint(equalToConstant: 1),
-            noticeBanner.leadingAnchor.constraint(equalTo: divider.trailingAnchor, constant: 16),
-            noticeBanner.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -16),
-            noticeBanner.topAnchor.constraint(equalTo: root.topAnchor, constant: 10),
+            noticeBanner.leadingAnchor.constraint(equalTo: divider.trailingAnchor, constant: 14),
+            noticeBanner.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
+            noticeBanner.topAnchor.constraint(equalTo: root.topAnchor, constant: 8),
             contentHost.leadingAnchor.constraint(equalTo: divider.trailingAnchor),
             contentHost.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            contentHost.topAnchor.constraint(equalTo: noticeBanner.bottomAnchor, constant: 6),
             contentHost.bottomAnchor.constraint(equalTo: root.bottomAnchor),
         ])
+        contentTopToRoot = contentHost.topAnchor.constraint(equalTo: root.topAnchor)
+        contentTopToNotice = contentHost.topAnchor.constraint(equalTo: noticeBanner.bottomAnchor, constant: 6)
+        noticeHeightZero = noticeBanner.heightAnchor.constraint(equalToConstant: 0)
+        contentTopToRoot.isActive = true
+        noticeHeightZero.isActive = true
         updateNotice(store.state.notice)
-        selectPage(.modeA)
+        selectPage(.rules)
     }
 
     private func updateNotice(_ text: String) {
-        guard displayedNotice != text else { return }
-        displayedNotice = text
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard displayedNotice != trimmed else { return }
+        displayedNotice = trimmed
         noticeBanner.stringValue = trimmed
-        noticeBanner.toolTip = trimmed
-        noticeBanner.isHidden = trimmed.isEmpty
+        noticeBanner.toolTip = trimmed.isEmpty ? nil : trimmed
+        let show = !trimmed.isEmpty
+        noticeBanner.isHidden = !show
+        noticeHeightZero.isActive = !show
+        contentTopToNotice.isActive = show
+        contentTopToRoot.isActive = !show
     }
 
     private func updateConnection(_ phase: ConnectionPhase) {
@@ -173,7 +181,6 @@ final class ShellViewController: NSViewController {
         for (id, button) in navButtons {
             button.isActive = id == page
         }
-        // Same page already hosted — keep the live view tree (editors, focus, sheets).
         let next = hostedContent(for: page)
         if page == current, contentHost.subviews.contains(where: { $0 === next }) {
             return
@@ -192,16 +199,14 @@ final class ShellViewController: NSViewController {
 
     private func hostedContent(for page: PageID) -> NSView {
         switch page {
-        case .modeA: return modeAPage.view
-        case .modeB: return modeBPage.view
+        case .rules: return rulesPage.view
         case .runtime: return runtimePage.view
         case .logs: return logsPage.view
         }
     }
 
     func render() {
-        modeAPage.renderRuntime()
-        modeBPage.renderRuntime()
+        rulesPage.renderRuntime()
         runtimePage.render()
         logsPage.render()
     }
@@ -212,7 +217,7 @@ final class ShellViewController: NSViewController {
 }
 
 final class NavItemButton: NSButton {
-    var page: PageID = .modeA
+    var page: PageID = .rules
     private let label: String
     var isActive = false {
         didSet { if oldValue != isActive { updateStyle() } }

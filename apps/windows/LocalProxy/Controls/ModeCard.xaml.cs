@@ -26,6 +26,12 @@ public sealed partial class ModeCard : Microsoft.UI.Xaml.Controls.UserControl
         InitializeComponent();
     }
 
+    public void SetShowsEditor(bool show)
+    {
+        RulesSection.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        Description.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     public void Render(ProxyMode mode, ModeViewModel modes, RulesViewModel rules, CaTrustState certificate)
     {
         _mode = mode;

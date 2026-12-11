@@ -6,8 +6,7 @@
     <NavigationView x:Name="Nav" PaneDisplayMode="Auto" PaneTitle="LocalProxy" OpenPaneLength="200" ExpandedModeThresholdWidth="840"
                     IsBackButtonVisible="Collapsed" IsSettingsVisible="False" ItemInvoked="Nav_ItemInvoked">
         <NavigationView.MenuItems>
-            <NavigationViewItem x:Name="ModeAItem" x:Uid="NavModeA" Icon="Globe" Content="域名转发" Tag="modeA"/>
-            <NavigationViewItem x:Name="ModeBItem" x:Uid="NavModeB" Icon="Shop" Content="本地服务" Tag="modeB"/>
+            <NavigationViewItem x:Name="RulesItem" x:Uid="NavRules" Icon="Document" Content="规则" Tag="rules"/>
             <NavigationViewItem x:Name="RuntimeItem" x:Uid="NavRuntime" Icon="View" Content="运行状态" Tag="runtime"/>
             <NavigationViewItem x:Name="LogsItem" x:Uid="NavLogs" Icon="List" Content="连接日志" Tag="logs"/>
         </NavigationView.MenuItems>

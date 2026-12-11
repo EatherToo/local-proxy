@@ -33,7 +33,7 @@ func TestStartModeA_BindsConfiguredProxyPort(t *testing.T) {
 	cand := c.Config
 	cand.ModeA.ProxyPort = port
 	cand.ModeA.SystemProxyEnabled = false
-	cand.ModeA.RulesText = ""
+	cand.SetSingleGroupRules("")
 	if _, err := c.ApplyConfig(context.Background(), c.Config.Revision, cand); err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +159,7 @@ func TestApplyConfig_RunningToggleSystemProxyWithoutStoppingListen(t *testing.T)
 	cand := c.Config
 	cand.ModeA.ProxyPort = port
 	cand.ModeA.SystemProxyEnabled = false
-	cand.ModeA.RulesText = ""
+	cand.SetSingleGroupRules("")
 	if _, err := c.ApplyConfig(context.Background(), c.Config.Revision, cand); err != nil {
 		t.Fatal(err)
 	}

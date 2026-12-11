@@ -33,7 +33,7 @@ final class LocalPortEditingTests: XCTestCase {
 
     func testApplyWhileFieldIsFocusedUsesLastTypedValueAndEmptyRules() async {
         var config = ConfigV2.firstRun()
-        config.modeB.rulesText = ""
+        config.setSingleGroupRules("")
         let model = RulesViewModel(config: config)
         var validated: [ModeBConfig] = []
         var applied: [ModeBConfig] = []
@@ -66,14 +66,14 @@ final class LocalPortEditingTests: XCTestCase {
 
     func testPortOnlyEditsMergeWithNewRemoteRules() {
         var config = ConfigV2.firstRun()
-        config.modeB.rulesText = "origin.test:9000 localhost:10087/a"
+        config.setSingleGroupRules("origin.test:9000 localhost:10087/a")
         let model = RulesViewModel(config: config)
         model.editPort("1024")
         var remote = config.withRevision(4)
         remote.modeB.localPort = 8100
-        remote.modeB.rulesText = "# new rules\norigin.test:9000 localhost:8100/remote"
+        remote.setSingleGroupRules("# new rules\norigin.test:9000 localhost:8100/remote")
         model.loadKeepingEdits(remote)
-        XCTAssertEqual(model.draft.candidate.modeB.rulesText, "# new rules\norigin.test:9000 localhost:1024/remote")
+        XCTAssertEqual(model.draft.candidate.ruleGroups.first?.rulesText, "# new rules\norigin.test:9000 localhost:1024/remote")
         XCTAssertEqual(model.draft.candidate.modeB.localPort, 1024)
         XCTAssertEqual(model.draft.baseRevision, 4)
     }
@@ -96,20 +96,23 @@ final class LocalPortEditingTests: XCTestCase {
 
     func testUndoAndRedoRestorePortAndOriginalSpellingTogether() {
         var config = ConfigV2.firstRun()
-        config.modeB.rulesText = "origin.test:9000 LOCALHOST:010087/a\norigin.test:9000 localhost:1024/b"
+        config.setSingleGroupRules("origin.test:9000 LOCALHOST:010087/a\norigin.test:9000 localhost:1024/b")
         let model = RulesViewModel(config: config)
         let undo = UndoManager()
         undo.groupsByEvent = false
         undo.beginUndoGrouping()
         model.editPort("1024", undoManager: undo)
         undo.endUndoGrouping()
-        let changed = model.draft.candidate.modeB
-        XCTAssertEqual(changed.localPort, 1024)
+        let changedPort = model.draft.candidate.modeB.localPort
+        let changedText = model.draft.candidate.ruleGroups.first?.rulesText
+        XCTAssertEqual(changedPort, 1024)
         XCTAssertEqual(model.draft.portAffectedLines, 1)
         undo.undo()
         XCTAssertEqual(model.draft.candidate.modeB, config.modeB)
+        XCTAssertEqual(model.draft.candidate.ruleGroups, config.ruleGroups)
         undo.redo()
-        XCTAssertEqual(model.draft.candidate.modeB, changed)
+        XCTAssertEqual(model.draft.candidate.modeB.localPort, changedPort)
+        XCTAssertEqual(model.draft.candidate.ruleGroups.first?.rulesText, changedText)
     }
 
     private func valid(_ body: ValidateBody) -> ValidateResult {

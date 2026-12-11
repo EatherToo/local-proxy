@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 	"time"
 
@@ -54,7 +55,8 @@ func TestModeBPortChange(t *testing.T) {
 	oldPort := freePort(t)
 	makeCandidate := func(cfg config.Config, port int) config.Config {
 		cfg.ModeB.LocalPort = uint16(port)
-		cfg.ModeB.RulesText = fmt.Sprintf("# keep\n%s localhost:%d", upstream.URL, port)
+		cfg.ModeB.Enabled = true
+		cfg.SetSingleGroupRules(fmt.Sprintf("# keep\n%s localhost:%d", upstream.URL, port))
 		return cfg
 	}
 	old, err := c.ApplyConfig(t.Context(), c.Config.Revision, makeCandidate(c.Config, oldPort))
@@ -129,7 +131,7 @@ func TestModeBPortChange(t *testing.T) {
 		t.Errorf("occupied port: expected 409 port_in_use with revision %d, got %d %+v", old.Revision, status, reply)
 	}
 	persisted, err := c.Store.Load()
-	if err != nil || persisted != old {
+	if err != nil || !reflect.DeepEqual(persisted, old) {
 		t.Fatalf("occupied port modified config: %+v %v", persisted, err)
 	}
 	assertForwarded(oldPort)

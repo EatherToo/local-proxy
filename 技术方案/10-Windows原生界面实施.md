@@ -26,7 +26,8 @@
 | `App.xaml` / `App.xaml.cs` | 资源、启动依赖、单会话、退出协调 | App.OnLaunched; RequestQuitAsync() |
 | `MainWindow.xaml` / `.xaml.cs` | 单窗口宿主、关闭隐藏、激活 | ShowPage(PageId); ActivateExisting(); OnClosing |
 | `Views/ShellPage.xaml` / `.xaml.cs` | NavigationView和内容切换 | SelectedPage; Navigate(PageId) |
-| `Views/RulesPage.xaml` / `.xaml.cs` | 两张卡片、应用栏与预览宿主 | Bind(RulesViewModel); RestoreEditorFocus() |
+| `Views/RulesPage.xaml` / `.xaml.cs` | 一排模式条、窄组列表、编辑器与应用栏 | Bind(RulesViewModel); RestoreEditorFocus() |
+| `Views/ModeSettingsDialog.xaml` / `.xaml.cs` | 单模式端口/CORS/（A）系统代理与证书 | ShowAsync(mode) |
 | `Views/RuntimePage.xaml` / `.xaml.cs` | 服务状态、最近请求原生列表 | Bind(RuntimeViewModel) |
 | `Views/LogsPage.xaml` / `.xaml.cs` | 虚拟日志列表、跟随、清空 | Bind(LogsViewModel); ScrollToLatest() |
 | `Views/CertificateDialog.xaml` / `.xaml.cs` | CA指纹、五态和授权进度 | ShowAsync(CertificateViewModel) |
@@ -52,7 +53,7 @@
 | `Controls/LineGutter.cs` | 可见行号、严重度和滚动同步 | UpdateLayoutMetrics(); HitTestDiagnostic() |
 | `Controls/DiagnosticList.xaml` / `.xaml.cs` | 可访问诊断列表、定位动作 | ItemsSource; DiagnosticInvoked |
 | `Controls/RulePreview.xaml` / `.xaml.cs` | 预览、路径和查询输入、复制 | SelectedRule; ComposeRequested |
-| `Controls/ModeCard.xaml` / `.xaml.cs` | 模式状态、开关、端口、CORS | Render(ModeViewState); IntentChanged |
+| `Controls/ModeCard.xaml` / `.xaml.cs` | 完整卡片（可复用）；规则页顶栏改为紧凑芯片 + 设置 Dialog | Render(ModeViewState); IntentChanged |
 | `Platform/SingleInstanceService.cs` | 单实例锁及当前用户激活IPC | AcquireOrActivateAsync() |
 | `Platform/TrayIconService.cs` | Shell_NotifyIcon、回调HWND与原生菜单 | Create(); Update(); Dispose() |
 | `Platform/WindowLifetimeService.cs` | HWND、关闭拦截、显示和退出 | Hide(); ShowAndActivate(); BeginQuitAsync() |
@@ -67,9 +68,9 @@
 
 ## 3. XAML布局与单窗口导航
 
-- NavigationView 左侧四项为“域名转发 / 本地服务 / 运行状态 / 连接日志”，窄窗口可收起；每页以标题和一句用途说明开头；`PageId` 为 `ModeA|ModeB|Runtime|Logs`。
+- NavigationView 左侧三项为“规则 / 运行状态 / 连接日志”，窄窗口可收起；`PageId` 为 `Rules|Runtime|Logs`。
 - 页面缓存保留选区、滚动、undo与未保存草稿；切页不重建HTTP/SSE会话。
-- 「域名转发」「本地服务」各一页、各一张 ModeCard（用途、真实 phase、配置项与规则编辑器）。各页 Grid 独立底行固定显示草稿状态、还原和手动应用（仍提交完整 config），不随卡片滚出视口。
+- 「规则」单页：顶栏一排 A/B（phase+开关+设置）；左侧窄规则组；右侧编辑器占高；端口/CORS/证书进设置 Dialog；底行固定草稿状态与手动应用（提交完整 config，含全部组）。
 - B 页在编辑器上方突出“本地监听端口”：固定主机 `127.0.0.1 :` 与相邻的原生 TextBox。保留键入原文（含暂时非法的值），只接受 1024–65535 的整数；失焦或回车只整理本地草稿，不提交。实际监听地址与候选端口分开显示。
 - A的证书原位置放状态文字和按钮；CORS使用两个独立CheckBox绑定各自inject_cors。
 - 证书 ContentDialog：状态徽章 + 名称/指纹信息卡（可复制），主操作「安装并信任」用 Accent，生成/导出/移除次要；避免扁平行排布与大块留白。

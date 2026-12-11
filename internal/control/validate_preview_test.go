@@ -11,8 +11,13 @@ import (
 func TestValidate_ReturnsPreviewAndOverriddenShape(t *testing.T) {
 	s, c := startTestServer(t)
 	cand := c.Config
-	cand.ModeB.RulesText = "https://a.example  127.0.0.1:10087/x\nhttps://b.example  127.0.0.1:10087/x\n"
-	cand.ModeA.RulesText = "https://openai.com  https://api.openai.com\n"
+	cand.ModeA.Enabled = true
+	cand.ModeB.Enabled = true
+	cand.SetSingleGroupRules(
+		"https://openai.com  https://api.openai.com\n" +
+			"https://a.example  127.0.0.1:10087/x\n" +
+			"https://b.example  127.0.0.1:10087/x\n",
+	)
 	body, _ := json.Marshal(ValidateRequest{
 		BaseRevision: c.Config.Revision,
 		DraftID:      "ui:preview",
@@ -67,7 +72,7 @@ func TestValidate_ReturnsPreviewAndOverriddenShape(t *testing.T) {
 		}
 		if row["mode"] == "b" {
 			sawB = true
-			if row["source_line"] != float64(2) {
+			if row["source_line"] != float64(3) {
 				t.Fatalf("b winner source_line=%v", row["source_line"])
 			}
 			prefix, _ := row["prefix"].(string)
@@ -93,7 +98,7 @@ func TestValidate_ReturnsPreviewAndOverriddenShape(t *testing.T) {
 		t.Fatalf("overridden=%#v", overridden)
 	}
 	ov, _ := overridden[0].(map[string]any)
-	if ov["mode"] != "b" || ov["source_line"] != float64(1) || ov["winner_line"] != float64(2) {
+	if ov["mode"] != "b" || ov["source_line"] != float64(2) || ov["winner_line"] != float64(3) {
 		t.Fatalf("overridden shape %#v", ov)
 	}
 }

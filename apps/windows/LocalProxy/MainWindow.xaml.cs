@@ -16,7 +16,7 @@ public sealed partial class MainWindow : Window
         Title = "LocalProxy";
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1060, 720));
         AppWindow.Closing += OnClosing;
-        Shell.Navigate(PageId.ModeA);
+        Shell.Navigate(PageId.Rules);
     }
 
     public void ShowPage(PageId page) => Shell.Navigate(page);

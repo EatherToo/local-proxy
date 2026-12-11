@@ -131,18 +131,18 @@ public partial class App : Application
         }
         if ((outcome.Kind is OutcomeKind.Failed or OutcomeKind.Conflict) && outcome.Code is not ("" or "busy"))
         {
-            var label = mode == ProxyMode.A ? "域名转发" : "本地服务";
+            var label = mode == ProxyMode.A ? "域名转发" : "本地服务转发";
             var detail = Modes.LastError(mode);
             var text = PhaseText.Error(
                 string.IsNullOrEmpty(detail?.Code) ? outcome.Code : detail!.Code,
                 string.IsNullOrEmpty(detail?.Message) ? outcome.Message : detail!.Message);
             Store.SetNotice($"{label}未能{(desired ? "启动" : "停止")}：{text}");
             _window?.ShowAndActivate();
-            _window?.ShowPage(mode == ProxyMode.A ? PageId.ModeA : PageId.ModeB);
+            _window?.ShowPage(PageId.Rules);
         }
         else if (outcome.Kind == OutcomeKind.PendingConfirmation)
         {
-            Store.SetNotice((mode == ProxyMode.A ? "域名转发" : "本地服务") + "结果待确认，请稍后重试");
+            Store.SetNotice((mode == ProxyMode.A ? "域名转发" : "本地服务转发") + "结果待确认，请稍后重试");
             _window?.ShowAndActivate();
         }
     }

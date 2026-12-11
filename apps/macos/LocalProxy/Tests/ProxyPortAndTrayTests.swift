@@ -6,7 +6,7 @@ import XCTest
 final class ProxyPortAndTrayTests: XCTestCase {
     func testModeAProxyPortDefaultsWhenJSONOmitsField() throws {
         let json = """
-        {"version":2,"revision":1,"mode_a":{"enabled":false,"rules_text":"# a\\n","inject_cors":true,"system_proxy_enabled":true},"mode_b":{"enabled":true,"rules_text":"# b\\n","inject_cors":false,"local_port":10087},"platform":{"launch_at_login":false}}
+        {"version":2,"revision":1,"rule_groups":[{"id":"default","name":"Default","enabled":true,"rules_text":"# a\\n"}],"mode_a":{"enabled":false,"inject_cors":true,"system_proxy_enabled":true},"mode_b":{"enabled":true,"inject_cors":false,"local_port":10087},"platform":{"launch_at_login":false}}
         """
         let config = try JSONDecoder().decode(ConfigV2.self, from: Data(json.utf8))
         XCTAssertEqual(config.modeA.proxyPort, 10088)
@@ -19,7 +19,7 @@ final class ProxyPortAndTrayTests: XCTestCase {
 
     func testProxyPortEditDoesNotRewriteRulesAndEnablesApply() async {
         var config = ConfigV2.firstRun()
-        config.modeA.rulesText = "https://api.test  https://backend.test"
+        config.setSingleGroupRules("https://api.test  https://backend.test")
         let model = RulesViewModel(config: config)
         var validated: [ModeAConfig] = []
         model.validateHandler = { body in
@@ -35,12 +35,12 @@ final class ProxyPortAndTrayTests: XCTestCase {
         XCTAssertTrue(validated.isEmpty)
         model.stageProxyPort("11088")
         XCTAssertTrue(model.canApply)
-        XCTAssertEqual(model.draft.candidate.modeA.rulesText, config.modeA.rulesText)
+        XCTAssertEqual(model.draft.candidate.ruleGroups.first?.rulesText, config.ruleGroups.first?.rulesText)
         XCTAssertEqual(model.draft.candidate.modeA.proxyPort, 10088)
         await model.applyNow()
         XCTAssertEqual(validated.count, 1)
         XCTAssertEqual(validated[0].proxyPort, 11088)
-        XCTAssertEqual(validated[0].rulesText, config.modeA.rulesText)
+        XCTAssertEqual(model.draft.candidate.ruleGroups.first?.rulesText, config.ruleGroups.first?.rulesText)
         XCTAssertFalse(model.draft.dirty)
     }
 
@@ -49,10 +49,10 @@ final class ProxyPortAndTrayTests: XCTestCase {
         model.editProxyPort("11086")
         var remote = ConfigV2.firstRun().withRevision(3)
         remote.modeA.proxyPort = 10088
-        remote.modeA.rulesText = "# remote a"
+        remote.setSingleGroupRules("# remote a")
         model.loadKeepingEdits(remote)
         XCTAssertEqual(model.draft.candidate.modeA.proxyPort, 11086)
-        XCTAssertEqual(model.draft.candidate.modeA.rulesText, "# remote a")
+        XCTAssertEqual(model.draft.candidate.ruleGroups.first?.rulesText, "# remote a")
         XCTAssertEqual(model.draft.baseRevision, 3)
     }
 

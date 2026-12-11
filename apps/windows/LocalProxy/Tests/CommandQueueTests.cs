@@ -90,7 +90,7 @@ public class CommandQueueTests
     public void ConfigV2UsesSnakeCaseAndUnknownPhaseIsNotRunning()
     {
         var json = """
-        {"version":2,"revision":1,"mode_a":{"enabled":false,"rules_text":"# a\n","inject_cors":true,"system_proxy_enabled":true},"mode_b":{"enabled":true,"rules_text":"# b\n","inject_cors":false,"local_port":10087},"platform":{"launch_at_login":false}}
+        {"version":2,"revision":1,"rule_groups":[{"id":"default","name":"Default","enabled":true,"rules_text":"# a\n"}],"mode_a":{"enabled":false,"inject_cors":true,"system_proxy_enabled":true},"mode_b":{"enabled":true,"inject_cors":false,"local_port":10087},"platform":{"launch_at_login":false}}
         """;
         var config = JsonSerializer.Deserialize<ConfigV2>(json, ControlJson.Options);
         Assert.NotNull(config);
@@ -100,8 +100,10 @@ public class CommandQueueTests
         Assert.Equal((ushort)10088, config.ModeA.ProxyPort);
         Assert.False(config.ModeB.InjectCors);
         Assert.Equal((ushort)10087, config.ModeB.LocalPort);
+        Assert.Equal("# a\n", config.RuleGroups[0].RulesText);
         var encoded = JsonSerializer.Serialize(config, ControlJson.Options);
         Assert.Contains("\"mode_a\"", encoded);
+        Assert.Contains("\"rule_groups\"", encoded);
         Assert.Contains("\"rules_text\"", encoded);
         Assert.Contains("\"inject_cors\"", encoded);
         Assert.Contains("\"system_proxy_enabled\"", encoded);

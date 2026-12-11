@@ -1,4 +1,5 @@
 import Foundation
+import Security
 
 /// Redacts its value in `print` / `String(describing:)`. The raw token stays in memory only.
 public struct SessionToken: Equatable, Sendable {
@@ -59,26 +60,50 @@ public struct HealthData: Codable, Equatable, Sendable {
     }
 }
 
+public struct RuleGroup: Codable, Equatable, Sendable, Identifiable {
+    public var id: String
+    public var name: String
+    public var enabled: Bool
+    public var rulesText: String
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case enabled
+        case rulesText = "rules_text"
+    }
+
+    public init(id: String, name: String, enabled: Bool, rulesText: String) {
+        self.id = id
+        self.name = name
+        self.enabled = enabled
+        self.rulesText = rulesText
+    }
+
+    public static func newID() -> String {
+        var bytes = [UInt8](repeating: 0, count: 8)
+        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+        return bytes.map { String(format: "%02x", $0) }.joined()
+    }
+}
+
 public struct ModeAConfig: Codable, Equatable, Sendable {
     public static let defaultProxyPort: UInt16 = 10088
 
     public var enabled: Bool
-    public var rulesText: String
     public var injectCORS: Bool
     public var systemProxyEnabled: Bool
     public var proxyPort: UInt16
 
     enum CodingKeys: String, CodingKey {
         case enabled
-        case rulesText = "rules_text"
         case injectCORS = "inject_cors"
         case systemProxyEnabled = "system_proxy_enabled"
         case proxyPort = "proxy_port"
     }
 
-    public init(enabled: Bool, rulesText: String, injectCORS: Bool, systemProxyEnabled: Bool, proxyPort: UInt16 = Self.defaultProxyPort) {
+    public init(enabled: Bool, injectCORS: Bool, systemProxyEnabled: Bool, proxyPort: UInt16 = Self.defaultProxyPort) {
         self.enabled = enabled
-        self.rulesText = rulesText
         self.injectCORS = injectCORS
         self.systemProxyEnabled = systemProxyEnabled
         self.proxyPort = proxyPort
@@ -87,7 +112,6 @@ public struct ModeAConfig: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         enabled = try c.decode(Bool.self, forKey: .enabled)
-        rulesText = try c.decode(String.self, forKey: .rulesText)
         injectCORS = try c.decode(Bool.self, forKey: .injectCORS)
         systemProxyEnabled = try c.decode(Bool.self, forKey: .systemProxyEnabled)
         proxyPort = try c.decodeIfPresent(UInt16.self, forKey: .proxyPort) ?? Self.defaultProxyPort
@@ -96,20 +120,17 @@ public struct ModeAConfig: Codable, Equatable, Sendable {
 
 public struct ModeBConfig: Codable, Equatable, Sendable {
     public var enabled: Bool
-    public var rulesText: String
     public var injectCORS: Bool
     public var localPort: UInt16
 
     enum CodingKeys: String, CodingKey {
         case enabled
-        case rulesText = "rules_text"
         case injectCORS = "inject_cors"
         case localPort = "local_port"
     }
 
-    public init(enabled: Bool, rulesText: String, injectCORS: Bool, localPort: UInt16) {
+    public init(enabled: Bool, injectCORS: Bool, localPort: UInt16) {
         self.enabled = enabled
-        self.rulesText = rulesText
         self.injectCORS = injectCORS
         self.localPort = localPort
     }
@@ -133,6 +154,7 @@ public struct ConfigV2: Codable, Equatable, Sendable {
 
     public var version: Int
     public var revision: UInt64
+    public var ruleGroups: [RuleGroup]
     public var modeA: ModeAConfig
     public var modeB: ModeBConfig
     public var platform: PlatformConfig
@@ -140,14 +162,23 @@ public struct ConfigV2: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case version
         case revision
+        case ruleGroups = "rule_groups"
         case modeA = "mode_a"
         case modeB = "mode_b"
         case platform
     }
 
-    public init(version: Int = schemaVersion, revision: UInt64, modeA: ModeAConfig, modeB: ModeBConfig, platform: PlatformConfig) {
+    public init(
+        version: Int = schemaVersion,
+        revision: UInt64,
+        ruleGroups: [RuleGroup],
+        modeA: ModeAConfig,
+        modeB: ModeBConfig,
+        platform: PlatformConfig
+    ) {
         self.version = version
         self.revision = revision
+        self.ruleGroups = ruleGroups
         self.modeA = modeA
         self.modeB = modeB
         self.platform = platform
@@ -156,16 +187,23 @@ public struct ConfigV2: Codable, Equatable, Sendable {
     public static func firstRun() -> ConfigV2 {
         ConfigV2(
             revision: 1,
+            ruleGroups: [
+                RuleGroup(
+                    id: "default",
+                    name: "Default",
+                    enabled: true,
+                    rulesText: "# 后端  HTTPS入口\n# https://openai.com  https://custom-api.example.com\n\n" +
+                        "# 后端  本地入口\n# https://openai.com  127.0.0.1:10087/openai\n# https://baidu.com  127.0.0.1:10087/baidu\n"
+                ),
+            ],
             modeA: ModeAConfig(
                 enabled: false,
-                rulesText: "# 后端  HTTPS入口\n# https://openai.com  https://custom-api.example.com\n",
                 injectCORS: true,
                 systemProxyEnabled: true,
                 proxyPort: ModeAConfig.defaultProxyPort
             ),
             modeB: ModeBConfig(
                 enabled: true,
-                rulesText: "# 后端  本地入口\n# https://openai.com  127.0.0.1:10087/openai\n# https://baidu.com  127.0.0.1:10087/baidu\n",
                 injectCORS: true,
                 localPort: 10087
             ),
@@ -177,6 +215,15 @@ public struct ConfigV2: Codable, Equatable, Sendable {
         var copy = self
         copy.revision = revision
         return copy
+    }
+
+    /// Test helper: replace all groups with one enabled group.
+    public mutating func setSingleGroupRules(_ text: String, id: String = "default", name: String = "Default") {
+        ruleGroups = [RuleGroup(id: id, name: name, enabled: true, rulesText: text)]
+    }
+
+    public func indexOfGroup(id: String) -> Int? {
+        ruleGroups.firstIndex(where: { $0.id == id })
     }
 }
 
@@ -192,6 +239,7 @@ public struct ConfigEnvelope: Codable, Equatable, Sendable {
 
 public struct DiagnosticDTO: Codable, Equatable, Sendable, Identifiable {
     public var mode: String?
+    public var groupID: String?
     public var line: Int?
     public var column: Int?
     public var endColumn: Int?
@@ -202,6 +250,7 @@ public struct DiagnosticDTO: Codable, Equatable, Sendable, Identifiable {
 
     enum CodingKeys: String, CodingKey {
         case mode
+        case groupID = "group_id"
         case line
         case column
         case endColumn = "end_column"
@@ -214,11 +263,12 @@ public struct DiagnosticDTO: Codable, Equatable, Sendable, Identifiable {
     }
 
     public var id: String {
-        "\(mode ?? "-"):\(line ?? 0):\(column ?? 0):\(code)"
+        "\(groupID ?? "-"):\(mode ?? "-"):\(line ?? 0):\(column ?? 0):\(code)"
     }
 
     public init(
         mode: String? = nil,
+        groupID: String? = nil,
         line: Int? = nil,
         column: Int? = nil,
         endColumn: Int? = nil,
@@ -228,6 +278,7 @@ public struct DiagnosticDTO: Codable, Equatable, Sendable, Identifiable {
         relatedLine: Int? = nil
     ) {
         self.mode = mode
+        self.groupID = groupID
         self.line = line
         self.column = column
         self.endColumn = endColumn
@@ -240,6 +291,7 @@ public struct DiagnosticDTO: Codable, Equatable, Sendable, Identifiable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         mode = try c.decodeIfPresent(String.self, forKey: .mode)
+        groupID = try c.decodeIfPresent(String.self, forKey: .groupID)
         line = try c.decodeIfPresent(Int.self, forKey: .line)
         if let col = try c.decodeIfPresent(Int.self, forKey: .column) {
             column = col
@@ -260,6 +312,7 @@ public struct DiagnosticDTO: Codable, Equatable, Sendable, Identifiable {
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encodeIfPresent(mode, forKey: .mode)
+        try c.encodeIfPresent(groupID, forKey: .groupID)
         try c.encodeIfPresent(line, forKey: .line)
         try c.encodeIfPresent(column, forKey: .column)
         try c.encodeIfPresent(endColumn, forKey: .endColumn)

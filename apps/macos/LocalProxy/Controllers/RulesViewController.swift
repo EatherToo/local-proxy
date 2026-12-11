@@ -1,27 +1,35 @@
 import AppKit
 
 @MainActor
-final class RulesViewController: NSViewController {
-    let mode: ProxyMode
+final class RulesViewController: NSViewController, NSTableViewDataSource, NSTableViewDelegate {
     let rules: RulesViewModel
     private let modes: ModeViewModel
     private let certificates: CertificateViewModel
-    private let card: ModeCardView
+    private let chipA: ModeToolbarChip
+    private let chipB: ModeToolbarChip
+    private let groupTable = NSTableView()
+    private let editor = EmbeddedRuleEditor()
     private let applyButton = NSButton(title: "应用", target: nil, action: nil)
     private let reloadButton = NSButton(title: "处理冲突…", target: nil, action: nil)
     private let applyStatus = NSTextField(labelWithString: "")
     private let progress = NSProgressIndicator()
     private let statusIcon = NSImageView()
+    private let addGroupButton = NSButton(title: "新建", target: nil, action: nil)
+    private let renameGroupButton = NSButton(title: "重命名", target: nil, action: nil)
+    private let deleteGroupButton = NSButton(title: "删除", target: nil, action: nil)
     private var lastSymbol = ""
-    /// Must retain the sheet controller — beginSheet does not keep the NSWindowController alive.
     private var certificateSheet: CertificateSheetController?
+    private var settingsSheet: ModeSettingsSheetController?
+    private var lastDiagnostics = [DiagnosticDTO]()
+    private var lastPreview = [RulePreview]()
+    private var suppressGroupSelection = false
 
-    init(mode: ProxyMode, rules: RulesViewModel, modes: ModeViewModel, certificates: CertificateViewModel) {
-        self.mode = mode
+    init(rules: RulesViewModel, modes: ModeViewModel, certificates: CertificateViewModel) {
         self.rules = rules
         self.modes = modes
         self.certificates = certificates
-        card = ModeCardView(mode: mode)
+        chipA = ModeToolbarChip(mode: .a)
+        chipB = ModeToolbarChip(mode: .b)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -29,58 +37,88 @@ final class RulesViewController: NSViewController {
 
     override func loadView() {
         let root = NSView()
-        // The card palette is light; use matching native button and field labels.
         root.appearance = NSAppearance(named: .aqua)
         root.wantsLayer = true
         root.layer?.backgroundColor = LPTheme.bg.cgColor
-        root.identifier = NSUserInterfaceItemIdentifier(mode == .a ? "ModeAPage" : "ModeBPage")
+        root.identifier = NSUserInterfaceItemIdentifier("RulesPage")
         view = root
 
-        card.onText = { [weak self] text, composing in
-            guard let self else { return }
-            self.rules.edit(mode: self.mode, text: text, composing: composing)
-        }
-        card.onIntentChange = { [weak self] value in
-            guard let self else { return }
-            self.toggle(self.mode, value)
-        }
-        card.onCORS = { [weak self] value in
-            guard let self else { return }
-            self.rules.setCORS(mode: self.mode, enabled: value)
-        }
-        if mode == .a {
-            card.onSystemProxy = { [weak self] value in self?.rules.setSystemProxy(value) }
-            card.onProxyPort = { [weak self] text in
-                guard let self else { return }
-                self.rules.editProxyPort(text, undoManager: self.view.window?.undoManager)
-            }
-            card.onProxyPortInput = { [weak self] text in self?.rules.stageProxyPort(text) }
-            card.onTrustTap = { [weak self] in self?.showCertificate() }
-        } else {
-            card.onPort = { [weak self] text in
-                guard let self else { return }
-                self.rules.editPort(text, undoManager: self.view.window?.undoManager)
-            }
-            card.onPortInput = { [weak self] text in self?.rules.stagePort(text) }
-        }
+        chipA.onIntentChange = { [weak self] value in self?.toggle(.a, value) }
+        chipB.onIntentChange = { [weak self] value in self?.toggle(.b, value) }
+        chipA.onSettings = { [weak self] in self?.showSettings(for: .a) }
+        chipB.onSettings = { [weak self] in self?.showSettings(for: .b) }
 
-        let heading = mode == .a
-            ? WorkspaceHeading("域名转发", subtitle: "按域名将 HTTP/HTTPS 请求转发到后端；可改代理端口并接管系统代理。")
-            : WorkspaceHeading("本地服务", subtitle: "在本机端口按路径前缀转发到后端；可改监听端口。")
-        let document = TopAlignedStack(views: [heading, card])
-        document.orientation = .vertical
-        document.alignment = .leading
-        document.spacing = 14
-        document.edgeInsets = .init(top: 18, left: 22, bottom: 16, right: 22)
-        document.translatesAutoresizingMaskIntoConstraints = false
-        let scroll = NSScrollView()
-        scroll.identifier = .init(mode == .a ? "ModeACardsScroll" : "ModeBCardsScroll")
-        scroll.contentView = TopAlignedClip()
-        scroll.drawsBackground = false
-        scroll.hasVerticalScroller = true
-        scroll.autohidesScrollers = true
-        scroll.documentView = document
-        scroll.translatesAutoresizingMaskIntoConstraints = false
+        let modeBar = NSStackView(views: [chipA, chipB])
+        modeBar.orientation = .horizontal
+        modeBar.distribution = .fillEqually
+        modeBar.spacing = 10
+        modeBar.alignment = .centerY
+        modeBar.identifier = .init("ModeToolbar")
+        modeBar.translatesAutoresizingMaskIntoConstraints = false
+
+        let groupHeader = NSTextField(labelWithString: "规则组")
+        groupHeader.font = .systemFont(ofSize: 12, weight: .semibold)
+        groupHeader.textColor = LPTheme.sub
+        groupHeader.setContentHuggingPriority(.required, for: .vertical)
+        groupHeader.setContentCompressionResistancePriority(.required, for: .vertical)
+        configureGroupTable()
+        let groupScroll = NSScrollView()
+        groupScroll.identifier = .init("RuleGroupList")
+        groupScroll.hasVerticalScroller = true
+        groupScroll.hasHorizontalScroller = false
+        groupScroll.autohidesScrollers = true
+        groupScroll.scrollerStyle = .overlay
+        groupScroll.borderType = .noBorder
+        groupScroll.drawsBackground = false
+        groupScroll.wantsLayer = true
+        groupScroll.layer?.cornerRadius = 6
+        groupScroll.layer?.borderWidth = 1
+        groupScroll.layer?.borderColor = LPTheme.line.cgColor
+        groupScroll.layer?.backgroundColor = NSColor.white.cgColor
+        groupScroll.documentView = groupTable
+        groupScroll.translatesAutoresizingMaskIntoConstraints = false
+        groupScroll.setContentHuggingPriority(.defaultLow, for: .vertical)
+        groupScroll.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+
+        addGroupButton.target = self
+        addGroupButton.action = #selector(addGroup)
+        addGroupButton.bezelStyle = .rounded
+        addGroupButton.controlSize = .small
+        addGroupButton.identifier = .init("RuleGroupAdd")
+        renameGroupButton.target = self
+        renameGroupButton.action = #selector(renameGroup)
+        renameGroupButton.bezelStyle = .rounded
+        renameGroupButton.controlSize = .small
+        deleteGroupButton.target = self
+        deleteGroupButton.action = #selector(deleteGroup)
+        deleteGroupButton.bezelStyle = .rounded
+        deleteGroupButton.controlSize = .small
+        let groupActions = NSStackView(views: [addGroupButton, renameGroupButton, deleteGroupButton])
+        groupActions.spacing = 4
+        groupActions.translatesAutoresizingMaskIntoConstraints = false
+        groupActions.setContentHuggingPriority(.required, for: .vertical)
+        groupActions.setContentCompressionResistancePriority(.required, for: .vertical)
+
+        let left = NSStackView(views: [groupHeader, groupScroll, groupActions])
+        left.orientation = .vertical
+        left.alignment = .leading
+        left.spacing = 6
+        left.distribution = .fill
+        left.identifier = .init("RuleGroupSidebar")
+        left.translatesAutoresizingMaskIntoConstraints = false
+
+        editor.identifier = .init("RulesEditor")
+        editor.setRuleAccessibilityLabel("规则原文")
+        editor.onText = { [weak self] text, composing in
+            self?.rules.editSelectedRules(text, composing: composing)
+        }
+        editor.translatesAutoresizingMaskIntoConstraints = false
+
+        let body = NSStackView(views: [left, editor])
+        body.orientation = .horizontal
+        body.alignment = .top
+        body.spacing = 8
+        body.translatesAutoresizingMaskIntoConstraints = false
 
         applyButton.target = self
         applyButton.action = #selector(applyRules)
@@ -108,28 +146,34 @@ final class RulesViewController: NSViewController {
         let actions = NSStackView(views: [progress, statusIcon, applyStatus, spacer, reloadButton, applyButton])
         actions.alignment = .centerY
         actions.spacing = 9
-        actions.edgeInsets = .init(top: 8, left: 22, bottom: 8, right: 22)
+        actions.edgeInsets = .init(top: 8, left: 16, bottom: 8, right: 16)
         actions.wantsLayer = true
         actions.layer?.backgroundColor = LPTheme.card.cgColor
         actions.translatesAutoresizingMaskIntoConstraints = false
         let divider = NSBox()
         divider.boxType = .separator
         divider.translatesAutoresizingMaskIntoConstraints = false
-        root.addSubview(scroll)
+
+        root.addSubview(modeBar)
+        root.addSubview(body)
         root.addSubview(actions)
         root.addSubview(divider)
-        let clip = scroll.contentView
         NSLayoutConstraint.activate([
-            scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            scroll.topAnchor.constraint(equalTo: root.topAnchor),
-            scroll.bottomAnchor.constraint(equalTo: actions.topAnchor),
-            document.topAnchor.constraint(equalTo: clip.topAnchor),
-            document.leadingAnchor.constraint(equalTo: clip.leadingAnchor),
-            document.widthAnchor.constraint(equalTo: clip.widthAnchor),
-            document.heightAnchor.constraint(greaterThanOrEqualTo: clip.heightAnchor),
-            card.editor.heightAnchor.constraint(greaterThanOrEqualToConstant: 280),
-            card.widthAnchor.constraint(equalTo: document.widthAnchor, constant: -44),
+            modeBar.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 14),
+            modeBar.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
+            modeBar.topAnchor.constraint(equalTo: root.topAnchor, constant: 8),
+
+            body.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 14),
+            body.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
+            body.topAnchor.constraint(equalTo: modeBar.bottomAnchor, constant: 8),
+            body.bottomAnchor.constraint(equalTo: actions.topAnchor, constant: -8),
+
+            left.widthAnchor.constraint(equalToConstant: 140),
+            left.heightAnchor.constraint(equalTo: body.heightAnchor),
+            groupScroll.widthAnchor.constraint(equalTo: left.widthAnchor),
+            editor.heightAnchor.constraint(equalTo: body.heightAnchor),
+            editor.widthAnchor.constraint(equalTo: body.widthAnchor, constant: -148),
+
             actions.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             actions.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             actions.bottomAnchor.constraint(equalTo: root.bottomAnchor),
@@ -140,22 +184,107 @@ final class RulesViewController: NSViewController {
             divider.trailingAnchor.constraint(equalTo: actions.trailingAnchor),
         ])
 
-        rules.addChangeListener { [weak self] _ in self?.renderApplyStatus() }
-        rules.addContentListener { [weak self] in self?.loadDraftIntoCard() }
+        rules.addChangeListener { [weak self] _ in self?.renderApplyStatus(); self?.reloadGroupTable() }
+        rules.addContentListener { [weak self] in self?.loadDraftIntoEditors() }
         rules.addPortInUseListener { [weak self] in
             guard let self else { return }
             let proxyDirty = self.rules.draft.candidate.modeA.proxyPort != self.rules.appliedConfig.modeA.proxyPort
             let localDirty = self.rules.draft.candidate.modeB.localPort != self.rules.appliedConfig.modeB.localPort
-            if self.mode == .a, proxyDirty { _ = self.card.focusPort() }
-            if self.mode == .b, localDirty { _ = self.card.focusPort() }
+            if proxyDirty {
+                self.showSettings(for: .a, focusPort: true)
+            } else if localDirty {
+                self.showSettings(for: .b, focusPort: true)
+            }
         }
         _ = modes.observe { [weak self] in self?.renderRuntime() }
-        loadDraftIntoCard()
+        loadDraftIntoEditors()
         renderApplyStatus()
+        reloadGroupTable()
+        renderRuntime()
     }
 
-    private var lastDiagnostics = [DiagnosticDTO]()
-    private var lastPreview = [RulePreview]()
+    private func configureGroupTable() {
+        let column = NSTableColumn(identifier: .init("group"))
+        column.title = "组"
+        column.width = 120
+        groupTable.addTableColumn(column)
+        groupTable.headerView = nil
+        groupTable.allowsEmptySelection = false
+        groupTable.allowsMultipleSelection = false
+        groupTable.rowHeight = 26
+        groupTable.style = .plain
+        groupTable.usesAlternatingRowBackgroundColors = false
+        groupTable.focusRingType = .exterior
+        groupTable.delegate = self
+        groupTable.dataSource = self
+        groupTable.target = self
+        groupTable.doubleAction = #selector(renameGroup)
+        groupTable.identifier = .init("RuleGroupTable")
+    }
+
+    func numberOfRows(in tableView: NSTableView) -> Int {
+        rules.draft.candidate.ruleGroups.count
+    }
+
+    func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
+        let groups = rules.draft.candidate.ruleGroups
+        guard row >= 0, row < groups.count else { return nil }
+        let group = groups[row]
+        let cell = NSTableCellView()
+        let dot = NSImageView()
+        dot.image = NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)
+        dot.symbolConfiguration = .init(pointSize: 6, weight: .regular)
+        let applied = rules.appliedConfig.ruleGroups.first(where: { $0.id == group.id })?.enabled == true
+        dot.contentTintColor = applied ? LPTheme.primary : LPTheme.line
+        let name = NSTextField(labelWithString: group.name)
+        name.font = .systemFont(ofSize: 12, weight: .medium)
+        name.lineBreakMode = .byTruncatingTail
+        let toggle = NSSwitch()
+        toggle.controlSize = .mini
+        toggle.state = group.enabled ? .on : .off
+        toggle.identifier = .init("RuleGroupEnable.\(group.id)")
+        toggle.target = self
+        toggle.action = #selector(groupEnableChanged(_:))
+        toggle.tag = row
+        let rowView = NSStackView(views: [dot, name, NSView(), toggle])
+        rowView.orientation = .horizontal
+        rowView.alignment = .centerY
+        rowView.spacing = 6
+        rowView.translatesAutoresizingMaskIntoConstraints = false
+        cell.addSubview(rowView)
+        NSLayoutConstraint.activate([
+            rowView.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 4),
+            rowView.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -4),
+            rowView.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+            dot.widthAnchor.constraint(equalToConstant: 8),
+        ])
+        return cell
+    }
+
+    func tableViewSelectionDidChange(_ notification: Notification) {
+        guard !suppressGroupSelection else { return }
+        let row = groupTable.selectedRow
+        let groups = rules.draft.candidate.ruleGroups
+        guard row >= 0, row < groups.count else { return }
+        rules.selectGroup(groups[row].id)
+        loadDraftIntoEditors()
+    }
+
+    @objc private func groupEnableChanged(_ sender: NSSwitch) {
+        let groups = rules.draft.candidate.ruleGroups
+        guard sender.tag >= 0, sender.tag < groups.count else { return }
+        rules.setGroupEnabled(groups[sender.tag].id, enabled: sender.state == .on)
+    }
+
+    private func reloadGroupTable() {
+        suppressGroupSelection = true
+        groupTable.reloadData()
+        if let idx = rules.draft.candidate.indexOfGroup(id: rules.selectedGroupID) {
+            groupTable.selectRowIndexes(IndexSet(integer: idx), byExtendingSelection: false)
+        }
+        suppressGroupSelection = false
+        deleteGroupButton.isEnabled = rules.draft.candidate.ruleGroups.count > 1
+    }
 
     private func renderApplyStatus() {
         var text = rules.isApplying ? "正在应用…" : (!rules.message.isEmpty ? rules.message : (rules.draft.dirty ? "有未应用的更改" : "无待应用的更改"))
@@ -182,63 +311,36 @@ final class RulesViewController: NSViewController {
         if lastDiagnostics != diagnostics || lastPreview != preview {
             lastDiagnostics = diagnostics
             lastPreview = preview
-            let filteredDiag = diagnostics.filter {
-                mode == .a ? ($0.mode == "a" || $0.mode == nil) : $0.mode == "b"
-            }
-            let filteredPreview = preview.filter {
-                mode == .a ? $0.mode == "a" : $0.mode == "b"
-            }
-            card.editor.setDiagnostics(filteredDiag, preview: filteredPreview)
+            let gid = rules.selectedGroupID
+            editor.setDiagnostics(
+                diagnostics.filter { $0.groupID == nil || $0.groupID == gid },
+                preview: preview
+            )
         }
     }
 
     func renderRuntime() {
-        card.updateRuntime(phase: modes.phase(for: mode), enabled: modes.intent(for: mode),
-                           pending: modes.isPending(mode), proxyState: mode == .a ? modes.systemProxyA : .off,
-                           certificate: certificates.state, fault: modes.faultText(for: mode))
+        chipA.updateRuntime(phase: modes.phase(for: .a), enabled: modes.intent(for: .a),
+                            pending: modes.isPending(.a), proxyState: modes.systemProxyA,
+                            fault: modes.faultText(for: .a))
+        chipB.updateRuntime(phase: modes.phase(for: .b), enabled: modes.intent(for: .b),
+                            pending: modes.isPending(.b), fault: modes.faultText(for: .b))
     }
 
-    private func loadDraftIntoCard() {
+    private func loadDraftIntoEditors() {
         let draft = rules.draft
-        if mode == .a {
-            card.render(
-                phase: modes.phase(for: .a),
-                enabled: modes.intent(for: .a),
-                pending: modes.isPending(.a),
-                proxyState: modes.systemProxyA,
-                listen: modes.listenA,
-                portValue: draft.candidate.modeA.proxyPort,
-                portText: rules.proxyPortText,
-                corsOn: draft.candidate.modeA.injectCORS,
-                proxyPref: draft.candidate.modeA.systemProxyEnabled,
-                certificate: certificates.state,
-                rulesText: draft.candidate.modeA.rulesText,
-                diagnostics: draft.diagnostics.filter { $0.mode == "a" || $0.mode == nil },
-                preview: draft.preview.filter { $0.mode == "a" },
-                fault: modes.faultText(for: .a)
-            )
-        } else {
-            card.render(
-                phase: modes.phase(for: .b),
-                enabled: modes.intent(for: .b),
-                pending: modes.isPending(.b),
-                proxyState: .off,
-                listen: modes.listenB,
-                portValue: draft.candidate.modeB.localPort,
-                portText: rules.portText,
-                corsOn: draft.candidate.modeB.injectCORS,
-                proxyPref: false,
-                certificate: certificates.state,
-                rulesText: draft.candidate.modeB.rulesText,
-                diagnostics: draft.diagnostics.filter { $0.mode == "b" },
-                preview: draft.preview.filter { $0.mode == "b" },
-                fault: modes.faultText(for: .b)
-            )
-        }
+        let text = rules.selectedGroup?.rulesText ?? ""
+        let gid = rules.selectedGroupID
+        editor.setTextIfNeeded(text)
+        editor.setDiagnostics(
+            draft.diagnostics.filter { $0.groupID == nil || $0.groupID == gid },
+            preview: draft.preview
+        )
+        reloadGroupTable()
+        renderRuntime()
     }
 
     @objc private func applyRules() {
-        // Resign editors so port fields commit; do not abort Apply if resign fails (IME).
         _ = view.window?.makeFirstResponder(nil)
         Task { await rules.applyNow() }
     }
@@ -257,6 +359,49 @@ final class RulesViewController: NSViewController {
         }
     }
 
+    @objc private func addGroup() {
+        rules.addGroup()
+        loadDraftIntoEditors()
+    }
+
+    @objc private func renameGroup() {
+        guard let group = rules.selectedGroup, let window = view.window else { return }
+        let alert = NSAlert()
+        alert.messageText = "重命名规则组"
+        alert.informativeText = "名称在配置内需唯一。"
+        alert.addButton(withTitle: "确定")
+        alert.addButton(withTitle: "取消")
+        let field = NSTextField(string: group.name)
+        field.frame = NSRect(x: 0, y: 0, width: 240, height: 24)
+        alert.accessoryView = field
+        alert.beginSheetModal(for: window) { response in
+            guard response == .alertFirstButtonReturn else { return }
+            if !self.rules.renameGroup(group.id, to: field.stringValue) {
+                let fail = NSAlert()
+                fail.messageText = "无法重命名"
+                fail.informativeText = "名称不能为空或与其他组重复。"
+                fail.beginSheetModal(for: window)
+            } else {
+                self.reloadGroupTable()
+            }
+        }
+    }
+
+    @objc private func deleteGroup() {
+        guard let group = rules.selectedGroup, let window = view.window else { return }
+        guard rules.draft.candidate.ruleGroups.count > 1 else { return }
+        let alert = NSAlert()
+        alert.messageText = "删除规则组「\(group.name)」？"
+        alert.informativeText = "删除后需点击「应用」才会写入配置。至少保留一组。"
+        alert.addButton(withTitle: "删除")
+        alert.addButton(withTitle: "取消")
+        alert.beginSheetModal(for: window) { response in
+            guard response == .alertFirstButtonReturn else { return }
+            _ = self.rules.deleteGroup(group.id)
+            self.loadDraftIntoEditors()
+        }
+    }
+
     private func toggle(_ mode: ProxyMode, _ value: Bool) {
         if modes.isPending(mode) {
             renderRuntime()
@@ -268,8 +413,26 @@ final class RulesViewController: NSViewController {
         }
     }
 
+    private func showSettings(for mode: ProxyMode, focusPort: Bool = false) {
+        guard settingsSheet == nil, let parent = view.window else { return }
+        let sheet = ModeSettingsSheetController(mode: mode, rules: rules, certificates: certificates)
+        sheet.onDismiss = { [weak self] in
+            self?.settingsSheet = nil
+        }
+        sheet.onOpenCertificate = { [weak self] in
+            self?.showCertificate()
+        }
+        settingsSheet = sheet
+        sheet.present(over: parent)
+        if focusPort {
+            DispatchQueue.main.async { _ = sheet.focusPort() }
+        }
+    }
+
     private func showCertificate() {
-        guard certificateSheet == nil, let parent = view.window else { return }
+        guard certificateSheet == nil else { return }
+        let parent = settingsSheet?.window?.sheetParent ?? view.window
+        guard let parent else { return }
         let sheet = CertificateSheetController(model: certificates)
         sheet.onDismiss = { [weak self] in
             self?.certificateSheet = nil
@@ -277,12 +440,8 @@ final class RulesViewController: NSViewController {
         certificateSheet = sheet
         sheet.present(over: parent)
     }
-}
 
-private final class TopAlignedStack: NSStackView {
-    override var isFlipped: Bool { true }
-}
-
-private final class TopAlignedClip: NSClipView {
-    override var isFlipped: Bool { true }
+    var test_editor: EmbeddedRuleEditor { editor }
+    var test_chipA: ModeToolbarChip { chipA }
+    var test_chipB: ModeToolbarChip { chipB }
 }

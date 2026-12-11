@@ -67,7 +67,8 @@ func TestValidateAndApplyRevision(t *testing.T) {
 	s, c := startTestServer(t)
 	base := c.Config.Revision
 	cand := c.Config
-	cand.ModeB.RulesText = "https://openai.com  127.0.0.1:10087/openai\n"
+	cand.ModeB.Enabled = true
+	cand.SetSingleGroupRules("https://openai.com  127.0.0.1:10087/openai\n")
 	body, _ := json.Marshal(ApplyRequest{BaseRevision: base, Candidate: cand})
 	req, _ := http.NewRequest(http.MethodPut, fmt.Sprintf("http://127.0.0.1:%d/v1/config", s.Port), bytes.NewReader(body))
 	req.Host = fmt.Sprintf("127.0.0.1:%d", s.Port)

@@ -89,16 +89,15 @@ final class CommandQueueTests: XCTestCase {
     @MainActor
     func testEditingNeverSendsValidationOrWritesBeforeApply() async throws {
         var config = ConfigV2.firstRun()
-        config.modeA.rulesText = ""
+        config.setSingleGroupRules("")
         let model = RulesViewModel(config: config)
-        XCTAssertEqual(model.draft.candidate.modeA.rulesText, "")
+        XCTAssertEqual(model.draft.candidate.ruleGroups.first?.rulesText, "")
         XCTAssertFalse(model.draft.dirty)
         var validations = 0
         var writes = 0
         model.validateHandler = { _ in validations += 1; return nil }
         model.applyHandler = { _ in writes += 1; return .succeeded(revision: 2, key: "k") }
-        model.edit(mode: .a, text: "# 本地草稿", composing: false)
-        model.edit(mode: .b, text: "", composing: false)
+        model.editSelectedRules("# 本地草稿", composing: false)
         try await Task.sleep(nanoseconds: 1_000_000_000)
         XCTAssertEqual(validations, 0)
         XCTAssertEqual(writes, 0)

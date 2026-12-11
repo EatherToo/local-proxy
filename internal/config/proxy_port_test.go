@@ -95,7 +95,11 @@ func TestValidate_ProxyPortInRouteLoop(t *testing.T) {
 	c := DefaultConfig()
 	c.ModeA.ProxyPort = 18080
 	c.ModeB.LocalPort = 10087
-	c.ModeA.RulesText = "http://127.0.0.1:18080  https://loop.example.com\n"
+	c.ModeA.Enabled = true
+	c.RuleGroups = []RuleGroup{{
+		ID: "t", Name: "T", Enabled: true,
+		RulesText: "http://127.0.0.1:18080  https://loop.example.com\n",
+	}}
 	vr := Validate(c)
 	found := false
 	for _, d := range vr.Diagnostics {

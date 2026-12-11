@@ -139,12 +139,19 @@ components:
       type: http
       scheme: bearer
   schemas:
+    RuleGroup:
+      type: object
+      required: [id, name, enabled, rules_text]
+      properties:
+        id: { type: string, description: Stable group id }
+        name: { type: string, description: Display name; unique within config }
+        enabled: { type: boolean, description: Group switch; rules need mode enabled too }
+        rules_text: { type: string, description: Mixed A/B rules; entry syntax selects mode }
     ModeAConfig:
       type: object
-      required: [enabled, rules_text, inject_cors, system_proxy_enabled, proxy_port]
+      required: [enabled, inject_cors, system_proxy_enabled, proxy_port]
       properties:
         enabled: { type: boolean }
-        rules_text: { type: string }
         inject_cors: { type: boolean }
         system_proxy_enabled: { type: boolean }
         proxy_port:
@@ -155,10 +162,9 @@ components:
           description: Mode A loopback listen port; must differ from mode_b.local_port
     ModeBConfig:
       type: object
-      required: [enabled, rules_text, inject_cors, local_port]
+      required: [enabled, inject_cors, local_port]
       properties:
         enabled: { type: boolean }
-        rules_text: { type: string }
         inject_cors: { type: boolean }
         local_port:
           type: integer
@@ -167,10 +173,14 @@ components:
           default: 10087
     ConfigV2:
       type: object
-      required: [version, revision, mode_a, mode_b, platform]
+      required: [version, revision, rule_groups, mode_a, mode_b, platform]
       properties:
         version: { type: integer, enum: [2] }
         revision: { type: integer, format: int64, minimum: 0 }
+        rule_groups:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/RuleGroup" }
         mode_a: { $ref: "#/components/schemas/ModeAConfig" }
         mode_b: { $ref: "#/components/schemas/ModeBConfig" }
         platform:

@@ -1,16 +1,22 @@
 {
   "version": 2,
   "revision": 1,
+  "rule_groups": [
+    {
+      "id": "default",
+      "name": "Default",
+      "enabled": true,
+      "rules_text": "# 后端  HTTPS入口\n# https://openai.com  https://custom-api.example.com\n\n# 后端  本地入口\nhttps://openai.com  127.0.0.1:10087/openai\n"
+    }
+  ],
   "mode_a": {
     "enabled": false,
-    "rules_text": "# 后端  HTTPS入口\n",
     "inject_cors": true,
     "system_proxy_enabled": true,
     "proxy_port": 10088
   },
   "mode_b": {
     "enabled": true,
-    "rules_text": "# 后端  本地入口\nhttps://openai.com  127.0.0.1:10087/openai\n",
     "inject_cors": true,
     "local_port": 10087
   },

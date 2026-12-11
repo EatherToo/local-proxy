@@ -22,9 +22,11 @@ final class ModeCardView: LPCardView, NSTextFieldDelegate {
     private let proxy = NSButton(checkboxWithTitle: "系统代理", target: nil, action: nil)
     private let trust = NSButton(title: "", target: nil, action: nil)
     private var suppress = false
+    private let showsEditor: Bool
 
-    init(mode: ProxyMode) {
+    init(mode: ProxyMode, showsEditor: Bool = true) {
         self.mode = mode
+        self.showsEditor = showsEditor
         super.init(frame: .zero)
         let title = mode == .a ? "域名转发" : "本地服务转发"
         let titleLabel = NSTextField(labelWithString: title)
@@ -52,9 +54,11 @@ final class ModeCardView: LPCardView, NSTextFieldDelegate {
         toggle.toolTip = "启动或停止\(title)，不提交规则草稿。"
         toggle.setAccessibilityHelp(toggle.toolTip)
 
-        editor.setRuleAccessibilityLabel("\(title)规则")
-        editor.onText = { [weak self] text, composing in
-            self?.onText?(text, composing)
+        if showsEditor {
+            editor.setRuleAccessibilityLabel("\(title)规则")
+            editor.onText = { [weak self] text, composing in
+                self?.onText?(text, composing)
+            }
         }
 
         let header = NSStackView(views: [icon, titleLabel, statusTag, Self.spacer(), toggle])
@@ -99,24 +103,29 @@ final class ModeCardView: LPCardView, NSTextFieldDelegate {
         optionsRow.addArrangedSubview(Self.spacer())
         optionsRow.addArrangedSubview(cors)
 
-        let stack = NSStackView(views: [header, faultLabel, optionsRow, editor])
+        var rows: [NSView] = [header, faultLabel, optionsRow]
+        if showsEditor { rows.append(editor) }
+        let stack = NSStackView(views: rows)
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 8
         stack.edgeInsets = NSEdgeInsets(top: 12, left: 16, bottom: 12, right: 16)
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
-        NSLayoutConstraint.activate([
+        var constraints: [NSLayoutConstraint] = [
             icon.widthAnchor.constraint(equalToConstant: 32),
             icon.heightAnchor.constraint(equalToConstant: 32),
             stack.leadingAnchor.constraint(equalTo: leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor),
             stack.topAnchor.constraint(equalTo: topAnchor),
             stack.bottomAnchor.constraint(equalTo: bottomAnchor),
-            editor.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -32),
             header.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -32),
             optionsRow.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -32),
-        ])
+        ]
+        if showsEditor {
+            constraints.append(editor.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -32))
+        }
+        NSLayoutConstraint.activate(constraints)
     }
 
     required init?(coder: NSCoder) { nil }
@@ -181,8 +190,10 @@ final class ModeCardView: LPCardView, NSTextFieldDelegate {
         if portField.currentEditor() == nil && portField.stringValue != displayPort {
             portField.stringValue = displayPort
         }
-        editor.setTextIfNeeded(rulesText)
-        editor.setDiagnostics(diagnostics, preview: preview)
+        if showsEditor {
+            editor.setTextIfNeeded(rulesText)
+            editor.setDiagnostics(diagnostics, preview: preview)
+        }
     }
 
     /// Runtime/SSE updates must never visit either the rule editor or the port field editor.
@@ -318,6 +329,7 @@ final class EmbeddedRuleEditor: NSView {
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalScroller = false
         scrollView.autohidesScrollers = true
+        scrollView.scrollerStyle = .overlay
         scrollView.drawsBackground = false
         scrollView.focusRingType = .exterior
 

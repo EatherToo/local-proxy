@@ -10,12 +10,14 @@ import (
 func sampleSnapshot(t *testing.T) *RuntimeSnapshot {
 	t.Helper()
 	c := config.DefaultConfig()
-	c.ModeA.RulesText = "https://openai.com  https://Custom-API.Example.com\n"
+	c.ModeA.Enabled = true
+	c.ModeB.Enabled = true
 	c.ModeB.LocalPort = 10087
-	c.ModeB.RulesText = "" +
+	c.SetSingleGroupRules("" +
+		"https://openai.com  https://Custom-API.Example.com\n" +
 		"https://openai.com  127.0.0.1:10087/openai\n" +
 		"https://baidu.com  127.0.0.1:10087/openai/v1\n" +
-		"https://root.example  127.0.0.1:10087\n"
+		"https://root.example  127.0.0.1:10087\n")
 	vr := config.Validate(c)
 	if !vr.OK {
 		t.Fatalf("%v", vr.Diagnostics)

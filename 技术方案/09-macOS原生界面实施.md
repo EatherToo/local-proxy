@@ -25,7 +25,8 @@
 | `App/SingleInstanceClient.swift` | 连接平台单实例激活通道 | acquireOrActivate() async -> InstanceDisposition |
 | `App/MainWindowController.swift` | 主窗口、关闭隐藏、焦点恢复 | show(page:); windowShouldClose |
 | `Controllers/ShellViewController.swift` | NSSplitViewController导航与内容宿主 | selectPage(PageID) |
-| `Controllers/RulesViewController.swift` | 两张模式卡、保存栏、诊断和预览 | render(RulesViewState); dispatch(RulesAction) |
+| `Controllers/RulesViewController.swift` | 一排模式条、窄组列表、编辑器、保存栏 | render(RulesViewState); dispatch(RulesAction) |
+| `Controllers/ModeSettingsSheetController.swift` | 单模式端口/CORS/（A）系统代理与证书入口 | present(mode:) |
 | `Controllers/RuntimeViewController.swift` | 状态字段和最近请求NSTableView | render(RuntimeViewState) |
 | `Controllers/LogsViewController.swift` | 日志虚拟表、清空和跟随滚动 | render(LogViewState); clearRequested() |
 | `Controllers/CertificateSheetController.swift` | 指纹、证书动作及授权进度 | present(CertificateViewState) |
@@ -51,7 +52,8 @@
 | `Controls/LineNumberRulerView.swift` | NSRulerView gutter、行号与命中定位 | drawHashMarksAndLabels; diagnosticAt(point:) |
 | `Controls/DiagnosticListView.swift` | 可访问的诊断列表和跳转 | diagnostics; onSelect(DiagnosticID) |
 | `Controls/RulePreviewView.swift` | 归一化规则表、选中与拼URL输入 | render(PreviewState); onCompose |
-| `Controls/ModeCardView.swift` | 状态徽标、开关、端口和独立CORS | configure(mode:); onIntentChange |
+| `Controls/ModeToolbarChip.swift` | 顶栏单模式：名称、phase、开关、「设置…」 | updateRuntime; onIntent; onSettings |
+| `Controls/ModeCardView.swift` | 完整卡片（测试/烟雾宿主）；规则页改用顶栏芯片 | configure(mode:); onIntentChange |
 | `Platform/StatusItemController.swift` | NSStatusItem与原生菜单 | 显示窗口；复制 Shell 代理命令；启停系统代理；A/B 启停；退出 |
 | `Platform/AccessibilityAnnouncer.swift` | 节流状态播报和焦点恢复 | announce(ResultNotice); restoreFocus() |
 | `Resources/Localizable.strings` | 中文文案、状态、错误、可访问标签 | 稳定字符串键，无硬编码协议错误推断 |
@@ -66,8 +68,8 @@
 
 - 主窗口采用系统标题栏和工具栏语义，初始约1060×720pt；最小尺寸以键盘操作不被遮挡为准。
 - 左侧导航采用带 SF Symbols 的原生按钮，显示当前页面和真实内核连接状态；右侧各页使用统一标题层级。
-- 右侧四页 controller 只创建一次（`ModeAPage` / `ModeBPage` / 运行 / 日志），切换保留文本选区、undoManager、滚动、列表过滤和拼URL输入；`PageID` 为 `modeA|modeB|runtime|logs`。
-- 导航文案为「域名转发 / 本地服务 / 运行状态 / 连接日志」；A、B 分属独立页面，各含一张 ModeCard。
+- 右侧三页 controller 只创建一次（`RulesPage` / 运行 / 日志），切换保留文本选区、undoManager、滚动；`PageID` 为 `rules|runtime|logs`。
+- 导航文案为「规则 / 运行状态 / 连接日志」；规则页顶栏一排 A/B（phase+开关+设置），左侧窄规则组，右侧当前组编辑器尽量占高；端口等进设置 Sheet。
 - B 页明确区分只读的 `127.0.0.1` 与可编辑的监听端口；运行或停止均可编辑，点击“应用”才生效。
 - 规则内容在空间不足时纵向滚动，各页应用状态与主按钮固定在下方；支持 ⌘↩ 提交，不占用正文的普通回车。
 - 证书状态放A选项原位置，点击详情打开sheet；不采用可勾选“信任根证书”。

@@ -2,12 +2,18 @@ package config
 
 import "testing"
 
+func setGroup(c *Config, text string) {
+	c.RuleGroups = []RuleGroup{{ID: "t", Name: "T", Enabled: true, RulesText: text}}
+	c.ModeA.Enabled = true
+	c.ModeB.Enabled = true
+}
+
 func TestValidate_DuplicateBRootLastWins(t *testing.T) {
 	c := DefaultConfig()
-	c.ModeB.RulesText = "" +
-		"https://openai.com  127.0.0.1:10087\n" +
-		"https://baidu.com  127.0.0.1:10087\n" +
-		"https://third.com  127.0.0.1:10087\n"
+	setGroup(&c, ""+
+		"https://openai.com  127.0.0.1:10087\n"+
+		"https://baidu.com  127.0.0.1:10087\n"+
+		"https://third.com  127.0.0.1:10087\n")
 	vr := Validate(c)
 	if !vr.OK {
 		t.Fatalf("diags=%v", vr.Diagnostics)
@@ -15,11 +21,8 @@ func TestValidate_DuplicateBRootLastWins(t *testing.T) {
 	if len(vr.RulesB) != 1 {
 		t.Fatalf("want 1 rule got %d", len(vr.RulesB))
 	}
-	if vr.RulesB[0].Backend.URL.Host != "third.com" && vr.RulesB[0].Backend.URL.Hostname() != "third.com" {
-		// https default host
-		if vr.RulesB[0].Backend.URL.Hostname() != "third.com" {
-			t.Fatalf("backend=%s", vr.RulesB[0].Backend.URL.String())
-		}
+	if vr.RulesB[0].Backend.URL.Hostname() != "third.com" {
+		t.Fatalf("backend=%s", vr.RulesB[0].Backend.URL.String())
 	}
 	if len(vr.Overridden) < 2 {
 		t.Fatalf("overridden=%d", len(vr.Overridden))
@@ -28,9 +31,9 @@ func TestValidate_DuplicateBRootLastWins(t *testing.T) {
 
 func TestValidate_NestedPrefixesOK(t *testing.T) {
 	c := DefaultConfig()
-	c.ModeB.RulesText = "" +
-		"https://a.com  127.0.0.1:10087/openai\n" +
-		"https://b.com  127.0.0.1:10087/openai/v1\n"
+	setGroup(&c, ""+
+		"https://a.com  127.0.0.1:10087/openai\n"+
+		"https://b.com  127.0.0.1:10087/openai/v1\n")
 	vr := Validate(c)
 	if !vr.OK || len(vr.RulesB) != 2 {
 		t.Fatalf("ok=%v rules=%d diags=%v", vr.OK, len(vr.RulesB), vr.Diagnostics)
@@ -39,7 +42,7 @@ func TestValidate_NestedPrefixesOK(t *testing.T) {
 
 func TestValidate_ErrorKeepsOKFalse(t *testing.T) {
 	c := DefaultConfig()
-	c.ModeA.RulesText = "https://a.com?x=1  https://e.com\n"
+	setGroup(&c, "https://a.com?x=1  https://e.com\n")
 	vr := Validate(c)
 	if vr.OK {
 		t.Fatal("expected failure")
@@ -48,7 +51,7 @@ func TestValidate_ErrorKeepsOKFalse(t *testing.T) {
 
 func TestValidate_RouteLoop(t *testing.T) {
 	c := DefaultConfig()
-	c.ModeB.RulesText = "http://127.0.0.1:10087  127.0.0.1:10087/x\n"
+	setGroup(&c, "http://127.0.0.1:10087  127.0.0.1:10087/x\n")
 	vr := Validate(c)
 	found := false
 	for _, d := range vr.Diagnostics {

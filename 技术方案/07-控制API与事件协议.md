@@ -65,9 +65,9 @@ snapshot 与 cursor 在同一状态/事件锁的短临界区取得：先应用�
 
 ## 4. 配置接口
 
-GET `/v1/config`：data `{config:<v2完整配置>,revision:12}`。revision 在 config 内与外层一致，重复字段用于通用条件写；实现契约测试断言一致。
+GET `/v1/config`：data `{config:<v2完整配置>,revision:12}`。revision 在 config 内与外层一致，重复字段用于通用条件写；实现契约测试断言一致。v2 根字段为 `version,revision,rule_groups,mode_a,mode_b,platform`（见 [01](01-配置存储与规则解析.md)）：规则原文在 `rule_groups[]`，`mode_*` 不再持久化 `rules_text`；入口语法归类 A/B，生效条件为 `group.enabled ∧ mode.enabled`。
 
-POST `/v1/config/validate`：body `{base_revision:12,draft_id:"ui-session:42",candidate:<v2完整候选>}`。无副作用，不 bind、不生成 CA、不改变登录项。过期 base_revision 仍可语法校验，但返回 current_revision 和 stale_base=true，禁止假定可直接 apply。
+POST `/v1/config/validate`：body `{base_revision:12,draft_id:"ui-session:42",candidate:<v2完整候选>}`。无副作用，不 bind、不生成 CA、不改变登录项。过期 base_revision 仍可语法校验，但返回 current_revision 和 stale_base=true，禁止假定可直接 apply。对**所有组**做语法/归类诊断；preview 行可带 `effective`（双开关皆开才 true）。
 
 响应 data：
 
@@ -75,7 +75,7 @@ POST `/v1/config/validate`：body `{base_revision:12,draft_id:"ui-session:42",ca
 {
   "draft_id":"ui-session:42", "content_hash":"sha256...",
   "valid":true, "current_revision":12, "stale_base":false,
-  "diagnostics":[{"mode":"b","line":3,"column":1,"end_column":20,
+  "diagnostics":[{"mode":"b","group_id":"default","line":3,"column":1,"end_column":20,
     "severity":"warning","code":"duplicate_overridden","message":"入口被后续行覆盖","related_line":5}],
   "preview":[{"rule_id":"<64hex>","mode":"b","source_line":5,
     "entry_url":"http://127.0.0.1:7890/openai","backend_url":"https://openai.com",

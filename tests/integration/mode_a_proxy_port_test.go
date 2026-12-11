@@ -33,7 +33,7 @@ func TestModeAProxyPortStartAndRuntimeSwitch(t *testing.T) {
 	cand := c.Config
 	cand.ModeA.ProxyPort = uint16(oldPort)
 	cand.ModeA.SystemProxyEnabled = false
-	cand.ModeA.RulesText = ""
+	cand.SetSingleGroupRules("")
 	if _, err := c.ApplyConfig(t.Context(), c.Config.Revision, cand); err != nil {
 		t.Fatal(err)
 	}

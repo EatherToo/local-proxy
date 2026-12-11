@@ -10,8 +10,7 @@ public enum ProxyMode
 
 public enum PageId
 {
-    ModeA,
-    ModeB,
+    Rules,
     Runtime,
     Logs,
 }
@@ -165,7 +164,7 @@ public sealed class DraftState
 
 public sealed class UiState
 {
-    public PageId Page { get; set; } = PageId.ModeA;
+    public PageId Page { get; set; } = PageId.Rules;
     public ConnectionPhase Connection { get; set; } = ConnectionPhase.Discovering;
     public bool Stale { get; set; }
     public ulong Revision { get; set; }

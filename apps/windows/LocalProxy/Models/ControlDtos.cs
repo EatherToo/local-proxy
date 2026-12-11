@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Linq;
 
 namespace LocalProxy.Models;
 
@@ -18,12 +19,21 @@ public sealed class HealthData
     [JsonPropertyName("started_at")] public string StartedAt { get; set; } = "";
 }
 
+public sealed record RuleGroup
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = "";
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("enabled")] public bool Enabled { get; set; } = true;
+    [JsonPropertyName("rules_text")] public string RulesText { get; set; } = "";
+
+    public static string NewId() => Guid.NewGuid().ToString("N")[..16];
+}
+
 public sealed record ModeAConfig
 {
     public const ushort DefaultProxyPort = 10088;
 
     [JsonPropertyName("enabled")] public bool Enabled { get; set; }
-    [JsonPropertyName("rules_text")] public string RulesText { get; set; } = "";
     [JsonPropertyName("inject_cors")] public bool InjectCors { get; set; }
     [JsonPropertyName("system_proxy_enabled")] public bool SystemProxyEnabled { get; set; }
     [JsonPropertyName("proxy_port")] public ushort ProxyPort { get; set; } = DefaultProxyPort;
@@ -32,7 +42,6 @@ public sealed record ModeAConfig
 public sealed record ModeBConfig
 {
     [JsonPropertyName("enabled")] public bool Enabled { get; set; }
-    [JsonPropertyName("rules_text")] public string RulesText { get; set; } = "";
     [JsonPropertyName("inject_cors")] public bool InjectCors { get; set; }
     [JsonPropertyName("local_port")] public ushort LocalPort { get; set; } = 10087;
 }
@@ -48,19 +57,39 @@ public sealed record ConfigV2
 
     [JsonPropertyName("version")] public int Version { get; set; } = SchemaVersion;
     [JsonPropertyName("revision")] public ulong Revision { get; set; }
+    [JsonPropertyName("rule_groups")] public List<RuleGroup> RuleGroups { get; set; } = new();
     [JsonPropertyName("mode_a")] public ModeAConfig ModeA { get; set; } = new();
     [JsonPropertyName("mode_b")] public ModeBConfig ModeB { get; set; } = new();
     [JsonPropertyName("platform")] public PlatformConfig Platform { get; set; } = new();
 
-    public ConfigV2 Copy() => this with { ModeA = ModeA with { }, ModeB = ModeB with { }, Platform = Platform with { } };
+    public ConfigV2 Copy() => this with
+    {
+        RuleGroups = RuleGroups.Select(g => g with { }).ToList(),
+        ModeA = ModeA with { },
+        ModeB = ModeB with { },
+        Platform = Platform with { },
+    };
+
+    public void SetSingleGroupRules(string text, string id = "default", string name = "Default") =>
+        RuleGroups = new List<RuleGroup> { new() { Id = id, Name = name, Enabled = true, RulesText = text } };
 
     public static ConfigV2 FirstRun() => new()
     {
         Revision = 1,
+        RuleGroups = new List<RuleGroup>
+        {
+            new()
+            {
+                Id = "default",
+                Name = "Default",
+                Enabled = true,
+                RulesText = "# 后端  HTTPS入口\n# https://openai.com  https://custom-api.example.com\n\n" +
+                    "# 后端  本地入口\n# https://openai.com  127.0.0.1:10087/openai\n# https://baidu.com  127.0.0.1:10087/baidu\n",
+            },
+        },
         ModeA = new ModeAConfig
         {
             Enabled = false,
-            RulesText = "# 后端  HTTPS入口\n# https://openai.com  https://custom-api.example.com\n",
             InjectCors = true,
             SystemProxyEnabled = true,
             ProxyPort = ModeAConfig.DefaultProxyPort,
@@ -68,7 +97,6 @@ public sealed record ConfigV2
         ModeB = new ModeBConfig
         {
             Enabled = true,
-            RulesText = "# 后端  本地入口\n# https://openai.com  127.0.0.1:10087/openai\n# https://baidu.com  127.0.0.1:10087/baidu\n",
             InjectCors = true,
             LocalPort = 10087,
         },
@@ -85,6 +113,7 @@ public sealed class ConfigEnvelope
 public sealed class DiagnosticDto
 {
     [JsonPropertyName("mode")] public string? Mode { get; set; }
+    [JsonPropertyName("group_id")] public string? GroupId { get; set; }
     [JsonPropertyName("line")] public int? Line { get; set; }
     [JsonPropertyName("column")] public int? Column { get; set; }
     [JsonPropertyName("end_column")] public int? EndColumn { get; set; }

@@ -8,7 +8,7 @@ final class WorkspaceLayoutTests: XCTestCase {
         [view] + view.subviews.flatMap(descendants)
     }
 
-    func testSplitModePagesKeepApplyAndDraftAcrossNavigation() async throws {
+    func testCompactToolbarAndNarrowGroupSidebarLeaveEditorRoom() async throws {
         _ = NSApplication.shared
         let window = NSWindow(contentRect: .init(x: 0, y: 0, width: 900, height: 580),
                               styleMask: [.titled, .resizable], backing: .buffered, defer: false)
@@ -23,43 +23,45 @@ final class WorkspaceLayoutTests: XCTestCase {
         window.layoutIfNeeded()
         let root = shell.view
         var controls = descendants(root)
-        XCTAssertNotNil(controls.first { $0.identifier?.rawValue == "Nav.modeA" })
-        XCTAssertNotNil(controls.first { $0.identifier?.rawValue == "Nav.modeB" })
-        XCTAssertNil(controls.first { $0.identifier?.rawValue == "Nav.rules" })
-        XCTAssertNotNil(controls.first { $0.identifier?.rawValue == "ModeAPage" })
-        XCTAssertEqual(controls.compactMap { $0 as? ModeCardView }.count, 1)
+        XCTAssertNotNil(controls.first { $0.identifier?.rawValue == "Nav.rules" })
+        XCTAssertNotNil(controls.first { $0.identifier?.rawValue == "RulesPage" })
+        XCTAssertNotNil(controls.first { $0.identifier?.rawValue == "ModeToolbar" })
+        XCTAssertNotNil(controls.first { $0.identifier?.rawValue == "ModeToolbarA" })
+        XCTAssertNotNil(controls.first { $0.identifier?.rawValue == "ModeToolbarB" })
+        XCTAssertEqual(controls.compactMap { $0 as? ModeToolbarChip }.count, 2)
+        XCTAssertNil(controls.first { $0.identifier?.rawValue == "ModeAProxyPort" })
+        XCTAssertNil(controls.first { $0.identifier?.rawValue == "ModeBListenPort" })
 
-        let modeBNav = try XCTUnwrap(controls.first { $0.identifier?.rawValue == "Nav.modeB" } as? NSButton)
-        modeBNav.performClick(nil)
-        window.layoutIfNeeded()
-        controls = descendants(root)
-        XCTAssertNotNil(controls.first { $0.identifier?.rawValue == "ModeBPage" })
+        let sidebar = try XCTUnwrap(controls.first { $0.identifier?.rawValue == "RuleGroupSidebar" })
+        XCTAssertLessThanOrEqual(sidebar.bounds.width, 148)
+        XCTAssertGreaterThanOrEqual(sidebar.bounds.width, 120)
+
         let apply = try XCTUnwrap(controls.first { $0.identifier?.rawValue == "ApplyRules" } as? NSButton)
-        let scroller = try XCTUnwrap(controls.first { $0.identifier?.rawValue == "ModeBCardsScroll" } as? NSScrollView)
-        let port = try XCTUnwrap(controls.compactMap { $0 as? NSTextField }.first { $0.isEditable && $0.stringValue == "10087" })
         let footerPosition = apply.convert(apply.bounds, to: root)
         XCTAssertTrue(NSContainsRect(root.bounds, footerPosition))
-        XCTAssertFalse(apply.isDescendant(of: scroller))
-        port.scrollToVisible(port.bounds)
-        window.layoutIfNeeded()
-        let clip = scroller.contentView
-        XCTAssertTrue(NSContainsRect(clip.bounds, port.convert(port.bounds, to: clip)))
-        XCTAssertTrue(window.makeFirstResponder(port))
-        XCTAssertEqual(apply.convert(apply.bounds, to: root), footerPosition)
-        let editors = controls.compactMap { ($0 as? ModeCardView)?.editor }
-        XCTAssertEqual(editors.count, 1)
-        let before = editors[0].frame.height
+
+        let editor = shell.rulesPage.test_editor
+        let before = editor.frame.height
         window.setContentSize(NSSize(width: 1060, height: 840))
         window.layoutIfNeeded()
-        XCTAssertGreaterThan(editors[0].frame.height, before + 45, "放大窗口时应增加正文可见行数")
+        XCTAssertGreaterThan(editor.frame.height, before + 45, "放大窗口时应增加正文可见行数")
+        XCTAssertGreaterThan(editor.frame.height, 360)
 
-        vm.edit(mode: .a, text: "# 保留草稿", composing: false)
-        for (page, id) in [("runtime", "RuntimePage"), ("logs", "LogsPage"), ("modeA", "ModeAPage"), ("modeB", "ModeBPage")] {
+        let settings = try XCTUnwrap(controls.first { $0.identifier?.rawValue == "ModeASettings" } as? NSButton)
+        settings.performClick(nil)
+        // Sheet may take a runloop turn; dismiss immediately if presented.
+        if let sheet = window.attachedSheet {
+            window.endSheet(sheet)
+        }
+
+        vm.editSelectedRules("# 保留草稿", composing: false)
+        controls = descendants(root)
+        for (page, id) in [("runtime", "RuntimePage"), ("logs", "LogsPage"), ("rules", "RulesPage")] {
             let button = try XCTUnwrap(controls.first { $0.identifier?.rawValue == "Nav.\(page)" } as? NSButton)
             button.performClick(nil)
             XCTAssertNotNil(descendants(root).first { $0.identifier?.rawValue == id })
         }
-        XCTAssertEqual(vm.draft.candidate.modeA.rulesText, "# 保留草稿")
+        XCTAssertEqual(vm.selectedGroup?.rulesText, "# 保留草稿")
         XCTAssertTrue(apply.isEnabled)
         let validate = expectation(description: "⌘↩ 从编辑页提交当前草稿")
         vm.validateHandler = { _ in validate.fulfill(); return nil }

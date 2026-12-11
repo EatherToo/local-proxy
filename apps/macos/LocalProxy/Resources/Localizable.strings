@@ -5,7 +5,7 @@
 "menu.quit" = "退出 LocalProxy";
 "menu.launch_at_login" = "登录时打开";
 "menu.mode_a" = "域名转发";
-"menu.mode_b" = "本地服务";
+"menu.mode_b" = "本地服务转发";
 "page.rules" = "规则配置";
 "page.runtime" = "运行状态";
 "page.logs" = "连接日志";

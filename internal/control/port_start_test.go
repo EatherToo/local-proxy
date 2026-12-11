@@ -19,7 +19,7 @@ func TestStartStoppedModeBWithOccupiedConfiguredPort(t *testing.T) {
 	defer busy.Close()
 	s, c := startTestServer(t)
 	candidate := c.Config
-	candidate.ModeB.RulesText = ""
+	candidate.SetSingleGroupRules("")
 	candidate.ModeB.Enabled = false
 	candidate.ModeB.LocalPort = uint16(busy.Addr().(*net.TCPAddr).Port)
 	saved, err := c.ApplyConfig(t.Context(), candidate.Revision, candidate)

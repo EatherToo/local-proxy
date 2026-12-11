@@ -45,7 +45,8 @@ func TestKernelModeBProxy(t *testing.T) {
 	bPort := freePort(t)
 	cand := coord.Config
 	cand.ModeB.LocalPort = uint16(bPort)
-	cand.ModeB.RulesText = fmt.Sprintf("http://127.0.0.1:%d  127.0.0.1:%d/mock\n", upPort, bPort)
+	cand.ModeB.Enabled = true
+	cand.SetSingleGroupRules(fmt.Sprintf("http://127.0.0.1:%d  127.0.0.1:%d/mock\n", upPort, bPort))
 	cand.ModeB.InjectCORS = true
 	if _, err := coord.ApplyConfig(t.Context(), coord.Config.Revision, cand); err != nil {
 		t.Fatal(err)

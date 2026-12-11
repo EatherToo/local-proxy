@@ -6,8 +6,7 @@ public enum ProxyMode: String, Codable, Equatable, Sendable {
 }
 
 public enum PageID: String, Equatable, Sendable {
-    case modeA
-    case modeB
+    case rules
     case runtime
     case logs
 }
@@ -128,7 +127,7 @@ public struct AppState: Equatable, Sendable {
     public var kernelVersion: String
 
     public init() {
-        page = .modeA
+        page = .rules
         connection = .discovering
         stale = false
         revision = 0
