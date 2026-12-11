@@ -81,49 +81,43 @@ public static class PhaseText
 
     public static string Title(RuntimePhase phase, SystemProxyState? proxy = null)
     {
+        var i18n = Services.I18nCatalog.Shared;
         if (phase == RuntimePhase.Running && proxy == SystemProxyState.Off)
         {
-            return "监听中 · 系统代理未开启";
+            return i18n.T("phase.running_proxy_off");
         }
         return phase switch
         {
-            RuntimePhase.Stopped => "已停止",
-            RuntimePhase.Starting => "正在启动",
-            RuntimePhase.Running => "运行中",
-            RuntimePhase.Stopping => "正在停止",
-            RuntimePhase.Error => "错误",
-            RuntimePhase.RecoveryRequired => "需要恢复系统代理",
-            _ => "状态待确认",
+            RuntimePhase.Stopped => i18n.T("phase.stopped"),
+            RuntimePhase.Starting => i18n.T("phase.starting"),
+            RuntimePhase.Running => i18n.T("phase.running"),
+            RuntimePhase.Stopping => i18n.T("phase.stopping"),
+            RuntimePhase.Error => i18n.T("phase.error"),
+            RuntimePhase.RecoveryRequired => i18n.T("phase.recovery_required"),
+            _ => i18n.T("phase.unknown"),
         };
     }
 
-    public static string TrustTitle(CaTrustState state) => state switch
+    public static string TrustTitle(CaTrustState state)
     {
-        CaTrustState.NotCreated => "尚未生成",
-        CaTrustState.Untrusted => "未信任",
-        CaTrustState.Trusted => "已信任",
-        CaTrustState.Error => "检测失败",
-        _ => "无法确认",
-    };
+        var i18n = Services.I18nCatalog.Shared;
+        return state switch
+        {
+            CaTrustState.NotCreated => i18n.T("cert.state.not_created"),
+            CaTrustState.Untrusted => i18n.T("cert.state.untrusted"),
+            CaTrustState.Trusted => i18n.T("cert.state.trusted"),
+            CaTrustState.Error => i18n.T("cert.state.error"),
+            _ => i18n.T("cert.state.unknown"),
+        };
+    }
 
     public static string Error(string code, string message = "")
     {
+        var i18n = Services.I18nCatalog.Shared;
         var detail = (message ?? "").Trim();
-        var localized = code switch
-        {
-            "port_in_use" => "端口已被占用",
-            "ca_not_trusted" => "根证书尚未受信任，请先安装并信任根证书",
-            "ca_error" => "根证书准备失败",
-            "listen_failed" => "无法监听本机端口",
-            "start_failed" => "服务启动失败",
-            "system_proxy_failed" => "系统代理设置失败",
-            "proxy_restore_failed" => "系统代理还原失败",
-            "platform_unavailable" => "平台能力不可用",
-            "recovery_required" => "系统代理需要恢复",
-            "busy" => "正在切换状态，请稍候",
-            "revision_conflict" => "配置已在别处更新，请处理冲突",
-            _ => "",
-        };
+        var key = "error." + code;
+        var localized = i18n.T(key);
+        if (localized == key) localized = "";
         if (!string.IsNullOrEmpty(detail) && detail != code)
         {
             var stripped = detail.StartsWith(code + ":", StringComparison.Ordinal)
@@ -136,7 +130,9 @@ public static class PhaseText
                 return $"{localized}（{stripped}）";
             }
         }
-        return string.IsNullOrEmpty(localized) ? (string.IsNullOrEmpty(code) ? "操作失败" : code) : localized;
+        return string.IsNullOrEmpty(localized)
+            ? (string.IsNullOrEmpty(code) ? i18n.T("error.operation_failed") : code)
+            : localized;
     }
 
     public static string? ModeFault(string? code, string? message)

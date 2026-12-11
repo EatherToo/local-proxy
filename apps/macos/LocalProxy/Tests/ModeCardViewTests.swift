@@ -10,7 +10,9 @@ final class ModeCardViewTests: XCTestCase {
 
     func testCompactCardsKeepNamedNativeControlsAndGiveMostHeightToRules() throws {
         _ = NSApplication.shared
-        for (mode, title) in [(ProxyMode.a, "域名转发"), (.b, "本地服务转发")] {
+        _ = I18nCatalog.shared.bootstrap()
+        _ = I18nCatalog.shared.setLocale("zh-CN")
+        for (mode, title) in [(ProxyMode.a, L10n.text("mode.a.title")), (.b, L10n.text("mode.b.title"))] {
             let card = ModeCardView(mode: mode)
             let width = card.widthAnchor.constraint(equalToConstant: 480)
             width.isActive = true
@@ -27,13 +29,18 @@ final class ModeCardViewTests: XCTestCase {
             card.updateRuntime(phase: .starting, enabled: true, pending: true, proxyState: .off, certificate: .unknown)
             XCTAssertEqual(toggle.state, .on)
             XCTAssertFalse(toggle.isEnabled)
-            XCTAssertTrue(labels.contains { $0.stringValue == "启动中" && !$0.isHiddenOrHasHiddenAncestor })
+            XCTAssertTrue(labels.contains {
+                ($0.stringValue == "启动中" || $0.stringValue == L10n.text("phase.starting") || $0.stringValue == L10n.text("phase.tag.starting"))
+                    && !$0.isHiddenOrHasHiddenAncestor
+            })
             XCTAssertLessThanOrEqual(card.frame.height, 250)
             XCTAssertGreaterThan(card.editor.frame.height, card.frame.height * 0.55)
             XCTAssertGreaterThanOrEqual(card.editor.frame.height, 132)
             if mode == .a {
                 card.updateRuntime(phase: .running, enabled: true, pending: false, proxyState: .on, certificate: .unknown)
-                let details = try XCTUnwrap(views.compactMap { $0 as? NSButton }.first { $0.title.contains("无法确认") })
+                let details = try XCTUnwrap(views.compactMap { $0 as? NSButton }.first {
+                    $0.title.contains("无法确认") || $0.title.contains(L10n.text("cert.state.unknown"))
+                })
                 XCTAssertNotEqual(details.accessibilityRole(), .checkBox)
                 var taps = 0
                 card.onTrustTap = { taps += 1 }
@@ -45,6 +52,8 @@ final class ModeCardViewTests: XCTestCase {
 
     func testRunningPortCanBeHitFocusedAndStagedWithoutRuntimeRefreshOrCommit() throws {
         _ = NSApplication.shared
+        _ = I18nCatalog.shared.bootstrap()
+        _ = I18nCatalog.shared.setLocale("zh-CN")
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 300),
                               styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false

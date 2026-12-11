@@ -15,7 +15,8 @@
 
 数据目录名 `LocalProxy`，bundle id `com.localproxy.app`。  
 macOS：`~/Library/Application Support/LocalProxy/`，日志 `~/Library/Logs/LocalProxy/`。  
-Windows：`%LOCALAPPDATA%\LocalProxy\`（不用 Roaming）。
+Windows：`%LOCALAPPDATA%\LocalProxy\`（不用 Roaming）。  
+UI 语言：仓库 `i18n/{zh-CN,en}.json` 内置；用户包 `…/LocalProxy/i18n/packs/`；偏好 `prefs.json` 的 `ui_locale`（首次跟系统语言）。
 
 ## 2. 技术规范
 

@@ -24,6 +24,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="..\..\..\packaging\windows\FlashProxy.ico" Link="FlashProxy.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Resources\i18n\*.json" Link="i18n\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="Tests/**" />

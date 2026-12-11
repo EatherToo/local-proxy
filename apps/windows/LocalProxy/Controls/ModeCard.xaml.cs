@@ -36,37 +36,40 @@ public sealed partial class ModeCard : Microsoft.UI.Xaml.Controls.UserControl
     {
         _mode = mode;
         _suppress = true;
+        var i18n = Services.I18nCatalog.Shared;
         var isA = mode == ProxyMode.A;
         var draft = rules.Draft;
-        TitleText.Text = isA ? "域名转发（A）" : "本地服务转发（B）";
-        Description.Text = isA ? "通过本机代理，将匹配的 HTTPS 域名转发到指定后端。" :
-            "通过本机 HTTP 地址访问后端，按路径前缀选择服务，无需安装证书。";
-        Syntax.Text = isA ? "格式：后端地址  HTTPS 入口域名" : "格式：后端地址  本地入口（可含路径前缀）";
-        AutomationProperties.SetName(Intent, TitleText.Text + "启动意图");
-        Editor.SetAccessibleName(TitleText.Text + "规则编辑器");
+        TitleText.Text = isA ? i18n.T("mode.a.title_letter") : i18n.T("mode.b.title_letter");
+        Description.Text = isA ? i18n.T("mode.a.description") : i18n.T("mode.b.description");
+        Syntax.Text = isA ? i18n.T("mode.a.syntax") : i18n.T("mode.b.syntax");
+        AutomationProperties.SetName(Intent, isA ? i18n.T("mode.a.switch_a11y") : i18n.T("mode.b.switch_a11y"));
+        Editor.SetAccessibleName(isA ? i18n.T("a11y.rules_editor.a") : i18n.T("a11y.rules_editor.b"));
+        Cors.Content = i18n.T("mode.cors_long");
+        SystemProxy.Content = i18n.T("mode.system_proxy_long");
+        UndoPortButton.Content = i18n.T("mode.undo_port");
+        Intent.OnContent = i18n.T("mode.intent_on");
+        Intent.OffContent = i18n.T("mode.intent_off");
         Cors.IsChecked = isA ? draft.Candidate.ModeA.InjectCors : draft.Candidate.ModeB.InjectCors;
         SystemProxy.Visibility = isA ? Visibility.Visible : Visibility.Collapsed;
         SystemProxy.IsChecked = draft.Candidate.ModeA.SystemProxyEnabled;
         PortPanel.Visibility = Visibility.Visible;
-        PortTitle.Text = isA ? "代理监听端口" : "本地监听端口";
-        PortHint.Text = isA
-            ? "仅监听本机。端口范围 1024–65535，默认 10088，不得与 B 相同。"
-            : "仅监听本机。端口范围 1024–65535，默认 10087，不得与 A 相同。";
-        var portName = isA ? "代理监听端口" : "本地监听端口";
-        AutomationProperties.SetName(PortBox, portName);
-        AutomationProperties.SetHelpText(PortBox, "输入 1024 至 65535 的整数，点击应用后生效");
+        PortTitle.Text = isA ? i18n.T("mode.proxy_port") : i18n.T("mode.port");
+        PortHint.Text = isA ? i18n.T("mode.port_hint_a") : i18n.T("mode.port_hint_b");
+        AutomationProperties.SetName(PortBox, PortTitle.Text);
+        AutomationProperties.SetHelpText(PortBox, i18n.T("mode.port_help"));
+        AutomationProperties.SetName(FaultText, i18n.T("mode.fault_a11y"));
         PortBox.IsEnabled = rules.IsReady;
         var portText = isA ? rules.ProxyPortText : rules.PortText;
         if (PortBox.Text != portText) PortBox.Text = portText;
         string feedback;
         if (isA)
         {
-            feedback = rules.ProxyPortIssue ?? (rules.CanUndoProxyPort ? "代理端口已写入草稿，应用后生效。" : "");
+            feedback = rules.ProxyPortIssue ?? "";
             UndoPortButton.Visibility = rules.CanUndoProxyPort ? Visibility.Visible : Visibility.Collapsed;
         }
         else
         {
-            feedback = rules.PortIssue ?? (rules.CanUndoPort ? $"已在草稿中更新 {draft.PortAffectedLines} 行入口。" : "");
+            feedback = rules.PortIssue ?? "";
             UndoPortButton.Visibility = rules.CanUndoPort ? Visibility.Visible : Visibility.Collapsed;
         }
         PortFeedback.Text = feedback;
@@ -78,8 +81,9 @@ public sealed partial class ModeCard : Microsoft.UI.Xaml.Controls.UserControl
     public void RenderRuntime(ModeViewModel modes, CaTrustState certificate)
     {
         _suppress = true;
+        var i18n = Services.I18nCatalog.Shared;
         var isA = _mode == ProxyMode.A;
-        Badge.Text = "运行状态：" + PhaseText.Title(modes.Phase(_mode), isA ? modes.SystemProxyA : null);
+        Badge.Text = i18n.Format("mode.runtime_badge", PhaseText.Title(modes.Phase(_mode), isA ? modes.SystemProxyA : null));
         Intent.IsOn = modes.Intent(_mode);
         Intent.IsEnabled = !modes.IsPending(_mode) && modes.Phase(_mode) is not (RuntimePhase.Starting or RuntimePhase.Stopping);
         var fault = modes.FaultText(_mode);
@@ -93,8 +97,9 @@ public sealed partial class ModeCard : Microsoft.UI.Xaml.Controls.UserControl
             FaultText.Text = fault;
             FaultText.Visibility = Visibility.Visible;
         }
-        Address.Text = "当前监听：" + ((isA ? modes.ListenA : modes.ListenB) ?? "暂无已报告的地址");
-        CertButton.Content = "根证书 · " + PhaseText.TrustTitle(certificate);
+        var listen = (isA ? modes.ListenA : modes.ListenB) ?? i18n.T("mode.listen_none");
+        Address.Text = i18n.Format("mode.listen_current", listen);
+        CertButton.Content = i18n.Format("mode.cert_button", PhaseText.TrustTitle(certificate));
         _suppress = false;
     }
 

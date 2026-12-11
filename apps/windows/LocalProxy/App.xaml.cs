@@ -28,9 +28,12 @@ public partial class App : Application
     public static RuntimeViewModel Runtime { get; } = new();
     public static LogsViewModel Logs { get; } = new();
     public static CertificateViewModel Certificates { get; } = new();
+    public static new App? Current => Application.Current as App;
+    public nint WindowHandle { get; private set; }
 
     public App()
     {
+        I18nCatalog.Shared.Bootstrap();
         InitializeComponent();
         UnhandledException += (_, args) => args.Handled = true;
     }
@@ -46,6 +49,7 @@ public partial class App : Application
         }
         _single.Activated += (_, _) => _window?.ShowAndActivate();
         _window = new MainWindow();
+        WindowHandle = WinRT.Interop.WindowNative.GetWindowHandle(_window);
         _window.Activate();
         _tray.OpenRequested += (_, _) => Post(() => _window?.ShowAndActivate());
         _tray.CopyShellRequested += (_, _) => Post(CopyShellCommand);
@@ -131,18 +135,20 @@ public partial class App : Application
         }
         if ((outcome.Kind is OutcomeKind.Failed or OutcomeKind.Conflict) && outcome.Code is not ("" or "busy"))
         {
-            var label = mode == ProxyMode.A ? "域名转发" : "本地服务转发";
+            var label = mode == ProxyMode.A ? I18nCatalog.Shared.T("mode.a.short") : I18nCatalog.Shared.T("mode.b.short");
             var detail = Modes.LastError(mode);
             var text = PhaseText.Error(
                 string.IsNullOrEmpty(detail?.Code) ? outcome.Code : detail!.Code,
                 string.IsNullOrEmpty(detail?.Message) ? outcome.Message : detail!.Message);
-            Store.SetNotice($"{label}未能{(desired ? "启动" : "停止")}：{text}");
+            var key = desired ? "mode.start_failed" : "mode.stop_failed";
+            Store.SetNotice(I18nCatalog.Shared.Format(key, label, text));
             _window?.ShowAndActivate();
             _window?.ShowPage(PageId.Rules);
         }
         else if (outcome.Kind == OutcomeKind.PendingConfirmation)
         {
-            Store.SetNotice((mode == ProxyMode.A ? "域名转发" : "本地服务转发") + "结果待确认，请稍后重试");
+            var label = mode == ProxyMode.A ? I18nCatalog.Shared.T("mode.a.short") : I18nCatalog.Shared.T("mode.b.short");
+            Store.SetNotice(I18nCatalog.Shared.Format("mode.pending_confirm", label));
             _window?.ShowAndActivate();
         }
     }
@@ -224,8 +230,8 @@ public partial class App : Application
             Certificates.Apply(session.LatestState.Certificate);
             RefreshTray(Store.State);
             _window.Title = string.IsNullOrEmpty(session.LatestState.Kernel.Version)
-                ? "Flash Proxy"
-                : "Flash Proxy " + session.LatestState.Kernel.Version;
+                ? I18nCatalog.Shared.T("app.title")
+                : I18nCatalog.Shared.T("app.title") + " " + session.LatestState.Kernel.Version;
         });
     }
 

@@ -9,14 +9,23 @@ public sealed partial class LogsPage : Page
     public LogsPage()
     {
         InitializeComponent();
+        var i18n = Services.I18nCatalog.Shared;
+        PageTitle.Text = i18n.T("logs.title");
+        PageSubtitle.Text = i18n.T("logs.page_subtitle");
+        FollowBox.Content = i18n.T("logs.follow");
+        ClearButton.Content = i18n.T("logs.clear");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(LogList, i18n.T("logs.title"));
         App.Logs.PropertyChanged += (_, _) => Bind(App.Logs);
         Bind(App.Logs);
     }
 
     public void Bind(LogsViewModel logs)
     {
+        var i18n = Services.I18nCatalog.Shared;
         FollowBox.IsChecked = logs.IsFollowing;
-        Pending.Text = logs.Stale ? "连接中断，运行状态待确认" : logs.PendingNew > 0 ? $"{logs.PendingNew} 条新日志" : "";
+        Pending.Text = logs.Stale
+            ? i18n.T("connection.stale")
+            : logs.PendingNew > 0 ? $"{logs.PendingNew} {i18n.T("logs.pending")}" : "";
         LogList.ItemsSource = null;
         LogList.ItemsSource = logs.Records;
         if (logs.IsFollowing)

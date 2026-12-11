@@ -13,7 +13,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Title = "Flash Proxy";
+        Title = Services.I18nCatalog.Shared.T("app.title");
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1060, 720));
         AppWindow.Closing += OnClosing;
         Shell.Navigate(PageId.Rules);

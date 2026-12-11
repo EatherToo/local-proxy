@@ -26,5 +26,7 @@
     <Compile Include="..\Models\UiState.cs" Link="Models\UiState.cs" />
     <Compile Include="..\Platform\ProxyShellCommand.cs" Link="Platform\ProxyShellCommand.cs" />
     <Compile Include="..\Platform\TrayMenuModel.cs" Link="Platform\TrayMenuModel.cs" />
+    <Compile Include="..\Services\I18nCatalog.cs" Link="Services\I18nCatalog.cs" />
+    <Content Include="..\Resources\i18n\*.json" Link="i18n\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

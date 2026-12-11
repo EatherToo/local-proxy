@@ -56,7 +56,9 @@
 | `Controls/ModeCardView.swift` | 完整卡片（测试/烟雾宿主）；规则页改用顶栏芯片 | configure(mode:); onIntentChange |
 | `Platform/StatusItemController.swift` | NSStatusItem与原生菜单 | 显示窗口；复制 Shell 代理命令；启停系统代理；A/B 启停；退出 |
 | `Platform/AccessibilityAnnouncer.swift` | 节流状态播报和焦点恢复 | announce(ResultNotice); restoreFocus() |
-| `Resources/Localizable.strings` | 中文文案、状态、错误、可访问标签 | 稳定字符串键，无硬编码协议错误推断 |
+| `Services/I18nCatalog.swift` | 加载内置/导入 JSON 语言包、解析系统语言、读写 `prefs.ui_locale` | `bootstrap()`；`t(key)`；`importPack`；`setLocale` |
+| `Resources/i18n/zh-CN.json` / `en.json` | 内置语言包（由仓库 `i18n/` 同步） | 点分键；与 Windows 共用键表 |
+| 语言设置 | 应用菜单「语言…」Sheet | 切换内置/已导入；导入 `.json` 到 `Application Support/LocalProxy/i18n/packs/` |
 
 - 文件表中的方法是Swift内部边界，不改变07的HTTP字段与路径。
 - Controllers只发用户Action与渲染，不内联URLSession和系统命令；Services不依赖AppKit视图。

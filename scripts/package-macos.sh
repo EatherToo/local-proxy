@@ -63,6 +63,11 @@ chmod +x "$MACOS/LocalProxy"
 if [[ -d "$SWIFT_PKG/Resources" ]]; then
   cp -R "$SWIFT_PKG/Resources/." "$RESOURCES/" 2>/dev/null || true
 fi
+# Ensure shared language packs are present even if SPM resource layout differs.
+mkdir -p "$RESOURCES/i18n"
+if [[ -d "$ROOT/i18n" ]]; then
+  cp -f "$ROOT/i18n/"*.json "$RESOURCES/i18n/" 2>/dev/null || true
+fi
 
 cat > "$CONTENTS/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>

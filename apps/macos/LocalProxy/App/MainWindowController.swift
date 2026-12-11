@@ -2,7 +2,7 @@ import AppKit
 
 @MainActor
 final class MainWindowController: NSWindowController, NSWindowDelegate {
-    private let shell: ShellViewController
+    let shell: ShellViewController
 
     init(
         store: AppStore,
@@ -28,7 +28,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "Flash Proxy"
+        window.title = L10n.text("app.title")
         window.titlebarAppearsTransparent = false
         window.backgroundColor = LPTheme.bg
         // The editors keep their own viewports; only the cards scroll at compact heights.

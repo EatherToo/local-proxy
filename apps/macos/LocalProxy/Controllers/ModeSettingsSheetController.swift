@@ -8,10 +8,10 @@ final class ModeSettingsSheetController: NSWindowController, NSWindowDelegate, N
     private let certificates: CertificateViewModel
 
     private let portField = NSTextField()
-    private let cors = NSButton(checkboxWithTitle: "注入 CORS", target: nil, action: nil)
-    private let proxy = NSButton(checkboxWithTitle: "系统代理", target: nil, action: nil)
+    private let cors = NSButton(checkboxWithTitle: L10n.text("mode.cors"), target: nil, action: nil)
+    private let proxy = NSButton(checkboxWithTitle: L10n.text("mode.system_proxy"), target: nil, action: nil)
     private let trust = NSButton(title: "", target: nil, action: nil)
-    private let doneButton = NSButton(title: "完成", target: nil, action: nil)
+    private let doneButton = NSButton(title: L10n.text("cert.done"), target: nil, action: nil)
     private var suppress = false
     private var retainSelf: ModeSettingsSheetController?
     private var certificateSheet: CertificateSheetController?
@@ -22,7 +22,7 @@ final class ModeSettingsSheetController: NSWindowController, NSWindowDelegate, N
         self.mode = mode
         self.rules = rules
         self.certificates = certificates
-        let title = mode == .a ? "域名转发设置" : "本地服务转发设置"
+        let title = mode == .a ? L10n.text("mode.settings_a") : L10n.text("mode.settings_b")
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 420, height: mode == .a ? 260 : 200),
             styleMask: [.titled, .closable],
@@ -52,10 +52,10 @@ final class ModeSettingsSheetController: NSWindowController, NSWindowDelegate, N
         heading.textColor = LPTheme.text
 
         let isProxy = mode == .a
-        let portLabel = NSTextField(labelWithString: isProxy ? "代理端口" : "监听端口")
+        let portLabel = NSTextField(labelWithString: isProxy ? L10n.text("mode.proxy_port") : L10n.text("mode.port"))
         portLabel.font = .systemFont(ofSize: 12, weight: .medium)
         portLabel.textColor = LPTheme.sub
-        let host = NSTextField(labelWithString: "127.0.0.1 :")
+        let host = NSTextField(labelWithString: "\(L10n.text("rules.host_loopback")) :")
         host.font = LPTheme.mono
         host.textColor = LPTheme.text
         portField.font = .monospacedDigitSystemFont(ofSize: 14, weight: .semibold)
@@ -64,7 +64,7 @@ final class ModeSettingsSheetController: NSWindowController, NSWindowDelegate, N
         portField.bezelStyle = .roundedBezel
         portField.delegate = self
         portField.identifier = .init(isProxy ? "ModeAProxyPort" : "ModeBListenPort")
-        portField.setAccessibilityLabel(isProxy ? "域名转发代理端口" : "本地服务转发监听端口")
+        portField.setAccessibilityLabel(isProxy ? L10n.text("mode.proxy_port_a11y") : L10n.text("mode.local_port_a11y"))
         portField.widthAnchor.constraint(equalToConstant: 72).isActive = true
         let portRow = NSStackView(views: [portLabel, host, portField])
         portRow.alignment = .centerY
@@ -73,20 +73,20 @@ final class ModeSettingsSheetController: NSWindowController, NSWindowDelegate, N
         cors.font = .systemFont(ofSize: 13)
         cors.target = self
         cors.action = #selector(corsChanged)
-        cors.toolTip = "添加跨域响应头，并以 204 响应预检请求。"
+        cors.toolTip = L10n.text("mode.cors_tooltip")
 
         var rows: [NSView] = [heading, portRow, cors]
         if mode == .a {
             proxy.font = .systemFont(ofSize: 13)
             proxy.target = self
             proxy.action = #selector(proxyChanged)
-            proxy.toolTip = "开启时接管系统代理；关闭后还原原有设置。"
+            proxy.toolTip = L10n.text("mode.system_proxy_tooltip")
             trust.bezelStyle = .rounded
             trust.image = NSImage(systemSymbolName: "shield", accessibilityDescription: nil)
             trust.imagePosition = .imageLeading
             trust.target = self
             trust.action = #selector(trustTapped)
-            trust.toolTip = "查看证书详情、安装或移除信任。"
+            trust.toolTip = L10n.text("mode.trust_tooltip")
             rows.append(proxy)
             rows.append(trust)
         }
@@ -135,7 +135,7 @@ final class ModeSettingsSheetController: NSWindowController, NSWindowDelegate, N
             }
             cors.state = draft.candidate.modeA.injectCORS ? .on : .off
             proxy.state = draft.candidate.modeA.systemProxyEnabled ? .on : .off
-            let title = "根证书：\(PhaseText.certificate(certificates.state))"
+            let title = L10n.format("mode.cert_button", PhaseText.certificate(certificates.state))
             if trust.title != title { trust.title = title }
         } else {
             let text = rules.portText

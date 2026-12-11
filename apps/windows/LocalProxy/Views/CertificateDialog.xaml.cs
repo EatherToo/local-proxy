@@ -30,17 +30,24 @@ public sealed partial class CertificateDialog : ContentDialog
     private void Render()
     {
         if (_model == null) return;
+        var i18n = Services.I18nCatalog.Shared;
+        Title = i18n.T("cert.panel");
+        PrimaryButtonText = i18n.T("cert.done");
         var title = PhaseText.TrustTitle(_model.State);
         StateText.Text = title;
         SubjectText.Text = string.IsNullOrWhiteSpace(_model.Subject) ? "—" : _model.Subject!;
-        FingerprintText.Text = string.IsNullOrEmpty(_model.Fingerprint) ? "尚未生成" : _model.Fingerprint;
+        FingerprintText.Text = string.IsNullOrEmpty(_model.Fingerprint) ? i18n.T("cert.state.not_created") : _model.Fingerprint;
         OperationText.Text = _model.OperationPhase switch
         {
-            "running" => "正在处理…",
-            "failed" => string.IsNullOrWhiteSpace(_model.ReasonCode) ? "操作失败" : _model.ReasonCode!,
+            "running" => i18n.T("cert.processing"),
+            "failed" => string.IsNullOrWhiteSpace(_model.ReasonCode) ? i18n.T("error.operation_failed") : _model.ReasonCode!,
             _ => "",
         };
-        HintText.Text = "生成后可安装到本机信任库，或导出公钥给浏览器手动导入。";
+        HintText.Text = i18n.T("cert.hint");
+        GenerateButton.Content = i18n.T("cert.generate");
+        ExportButton.Content = i18n.T("cert.export");
+        UninstallButton.Content = i18n.T("cert.uninstall");
+        InstallButton.Content = i18n.T("cert.install");
 
         var created = !string.IsNullOrEmpty(_model.Fingerprint) ||
                       _model.State is CaTrustState.Untrusted or CaTrustState.Trusted;
@@ -100,12 +107,12 @@ public sealed partial class CertificateDialog : ContentDialog
     {
         if (string.IsNullOrEmpty(_model?.Fingerprint)) return;
         _ = ClipboardService.CopyTextAsync(_model.Fingerprint);
-        OperationText.Text = "指纹已复制";
+        OperationText.Text = Services.I18nCatalog.Shared.T("cert.copied");
     }
 
     private void Generate_Click(object sender, RoutedEventArgs e)
     {
-        OperationText.Text = "请在本机完成生成流程";
+        OperationText.Text = Services.I18nCatalog.Shared.T("cert.manual_flow");
         Render();
     }
 
@@ -113,7 +120,7 @@ public sealed partial class CertificateDialog : ContentDialog
     {
         if (_model == null || string.IsNullOrEmpty(_model.Fingerprint))
         {
-            OperationText.Text = "无法确认";
+            OperationText.Text = Services.I18nCatalog.Shared.T("cert.state.unknown");
             return;
         }
         _model.NoteOperation("running");
@@ -129,10 +136,10 @@ public sealed partial class CertificateDialog : ContentDialog
     {
         if (string.IsNullOrEmpty(_model?.ExportedPem))
         {
-            OperationText.Text = "尚未导出公钥";
+            OperationText.Text = Services.I18nCatalog.Shared.T("cert.export_pending");
             return;
         }
         _ = ClipboardService.CopyTextAsync(_model.ExportedPem);
-        OperationText.Text = "公钥已复制，请保存为 PEM 文件";
+        OperationText.Text = Services.I18nCatalog.Shared.T("cert.export_copied");
     }
 }

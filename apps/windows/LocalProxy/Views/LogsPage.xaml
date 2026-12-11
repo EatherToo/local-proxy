@@ -10,15 +10,15 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <StackPanel Spacing="4">
-            <TextBlock Text="连接日志" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"/>
-            <TextBlock Text="查看内核报告的脱敏日志，排查连接与转发问题。" TextWrapping="Wrap"/>
+            <TextBlock x:Name="PageTitle" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"/>
+            <TextBlock x:Name="PageSubtitle" TextWrapping="Wrap"/>
         </StackPanel>
         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12">
-            <CheckBox x:Name="FollowBox" Content="跟随最新" IsChecked="True" Checked="Follow_Changed" Unchecked="Follow_Changed"/>
+            <CheckBox x:Name="FollowBox" IsChecked="True" Checked="Follow_Changed" Unchecked="Follow_Changed"/>
             <TextBlock x:Name="Pending" VerticalAlignment="Center"/>
-            <Button Content="清空" Click="Clear_Click"/>
+            <Button x:Name="ClearButton" Click="Clear_Click"/>
         </StackPanel>
-        <ListView x:Name="LogList" Grid.Row="2" AutomationProperties.Name="脱敏连接日志">
+        <ListView x:Name="LogList" Grid.Row="2">
             <ListView.ItemTemplate>
                 <DataTemplate>
                     <TextBlock Text="{Binding Message}"/>

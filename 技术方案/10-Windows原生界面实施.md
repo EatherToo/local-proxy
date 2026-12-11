@@ -59,7 +59,9 @@
 | `Platform/WindowLifetimeService.cs` | HWND、关闭拦截、显示和退出 | Hide(); ShowAndActivate(); BeginQuitAsync() |
 | `Platform/UiDispatcher.cs` | DispatcherQueue显式派发与销毁检查 | TryPost(Action); InvokeAsync(Func<Task>) |
 | `Platform/ClipboardService.cs` | 复制结果和脱敏行、失败反馈 | CopyTextAsync(string) |
-| `Resources/Strings/zh-CN/Resources.resw` | 中文文案、Automation标签和状态 | 稳定资源键，不把错误码当本地化文案 |
+| `Services/I18nCatalog.cs` | 加载内置/导入 JSON 语言包、系统语言、`prefs.ui_locale` | `Bootstrap()`；`T(key)`；`ImportPack`；`SetLocale` |
+| `Resources/i18n/zh-CN.json` / `en.json` | 内置语言包（与 macOS / 仓库 `i18n/` 同键） | 不把错误码当文案；优先服务端 message |
+| 语言设置 | Dialog：切换 / 导入语言包 | 包目录 `%LOCALAPPDATA%\LocalProxy\i18n\packs\` |
 
 - 文件接口为客户端内部设计，不新增API字段；XAML声明布局，code-behind只处理焦点/布局等视图职责。
 - Service不访问XAML控件；ViewModel不调用Shell_NotifyIcon或直接读写注册表。

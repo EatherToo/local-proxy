@@ -19,7 +19,8 @@ public sealed partial class RulePreview : UserControl
     {
         _applied = applied;
         _preview = preview.ToList();
-        Caption.Text = applied ? "预览（已应用）" : "预览（草稿，不生成可访问 URL）";
+        var i18n = Services.I18nCatalog.Shared;
+        Caption.Text = applied ? i18n.T("preview.applied") : i18n.T("preview.draft_caption");
         List.ItemsSource = _preview.Select(item => new Row(applied ? item.EntryUrl : item.Prefix, item.BackendUrl)).ToList();
     }
 
@@ -34,7 +35,7 @@ public sealed partial class RulePreview : UserControl
     {
         if (!_applied || SelectedRule == null)
         {
-            Caption.Text = "草稿须先应用，再按已保存的规则生成 URL";
+            Caption.Text = Services.I18nCatalog.Shared.T("preview.need_apply");
             return;
         }
         ComposeRequested?.Invoke(this, SelectedRule);

@@ -10,7 +10,11 @@ final class RuntimeViewController: NSViewController, NSTableViewDataSource, NSTa
     private let modeBValue = NSTextField(labelWithString: "")
     private let countersValue = NSTextField(labelWithString: "")
     private let table = NSTableView()
-    private let emptyRequests = NSTextField(labelWithString: "尚无请求 · 经过代理的请求会显示在这里")
+    private let emptyRequests = NSTextField(labelWithString: L10n.text("runtime.empty_hint"))
+    private var pageHeading: WorkspaceHeading!
+    private var statusTitleLabel: NSTextField!
+    private var reqTitleLabel: NSTextField!
+    private var rowTitleLabels: [NSTextField] = []
 
     init(runtime: RuntimeViewModel, modes: ModeViewModel, store: AppStore? = nil) {
         self.runtime = runtime
@@ -28,8 +32,9 @@ final class RuntimeViewController: NSViewController, NSTableViewDataSource, NSTa
         view.identifier = NSUserInterfaceItemIdentifier("RuntimePage")
 
         let statusCard = LPCardView()
-        let statusTitle = NSTextField(labelWithString: "服务状态")
+        let statusTitle = NSTextField(labelWithString: L10n.text("runtime.service_status"))
         statusTitle.font = LPTheme.cardTitle
+        statusTitleLabel = statusTitle
         let statusBox = NSView()
         statusBox.wantsLayer = true
         statusBox.layer?.backgroundColor = LPTheme.sidebar.cgColor
@@ -41,6 +46,7 @@ final class RuntimeViewController: NSViewController, NSTableViewDataSource, NSTa
             let t = NSTextField(labelWithString: title)
             t.font = LPTheme.body
             t.textColor = LPTheme.text
+            rowTitleLabels.append(t)
             value.font = LPTheme.bodyBold
             value.alignment = .right
             let spacer = NSView()
@@ -49,11 +55,12 @@ final class RuntimeViewController: NSViewController, NSTableViewDataSource, NSTa
             return s
         }
 
+        rowTitleLabels.removeAll()
         let lines = NSStackView(views: [
-            row("本机内核", value: kernelValue),
-            row("域名转发", value: modeAValue),
-            row("本地服务转发", value: modeBValue),
-            row("活动连接 / 总请求", value: countersValue),
+            row(L10n.text("runtime.kernel_row"), value: kernelValue),
+            row(L10n.text("runtime.mode_a_row"), value: modeAValue),
+            row(L10n.text("runtime.mode_b_row"), value: modeBValue),
+            row(L10n.text("runtime.counters_row"), value: countersValue),
         ])
         lines.orientation = .vertical
         lines.spacing = 6
@@ -86,17 +93,18 @@ final class RuntimeViewController: NSViewController, NSTableViewDataSource, NSTa
         ])
 
         let reqCard = LPCardView()
-        let reqTitle = NSTextField(labelWithString: "最近请求")
+        let reqTitle = NSTextField(labelWithString: L10n.text("runtime.recent_requests"))
         reqTitle.font = LPTheme.cardTitle
-        for (id, title, width) in [
-            ("time", "时间", 80.0),
-            ("mode", "模式", 65.0),
-            ("request", "请求", 250.0),
-            ("backend", "后端", 125.0),
-            ("status", "状态", 90.0),
+        reqTitleLabel = reqTitle
+        for (id, titleKey, width) in [
+            ("time", "runtime.column.time", 80.0),
+            ("mode", "runtime.column.mode", 65.0),
+            ("request", "runtime.column.request", 250.0),
+            ("backend", "runtime.column.backend", 125.0),
+            ("status", "runtime.column.status", 90.0),
         ] as [(String, String, CGFloat)] {
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(id))
-            column.title = title
+            column.title = L10n.text(titleKey)
             column.width = width
             table.addTableColumn(column)
         }
@@ -138,7 +146,8 @@ final class RuntimeViewController: NSViewController, NSTableViewDataSource, NSTa
             emptyRequests.centerYAnchor.constraint(equalTo: scroll.centerYAnchor),
         ])
 
-        let heading = WorkspaceHeading("运行状态", subtitle: "查看当前监听地址、活动连接和最近请求。")
+        let heading = WorkspaceHeading(L10n.text("runtime.title"), subtitle: L10n.text("runtime.heading_subtitle"))
+        pageHeading = heading
         let document = NSStackView(views: [heading, statusCard, reqCard])
         document.orientation = .vertical
         document.alignment = .leading
@@ -161,16 +170,33 @@ final class RuntimeViewController: NSViewController, NSTableViewDataSource, NSTa
         render()
     }
 
+    func applyLocalization() {
+        pageHeading?.setTexts(title: L10n.text("runtime.title"), subtitle: L10n.text("runtime.heading_subtitle"))
+        statusTitleLabel?.stringValue = L10n.text("runtime.service_status")
+        reqTitleLabel?.stringValue = L10n.text("runtime.recent_requests")
+        emptyRequests.stringValue = L10n.text("runtime.empty_hint")
+        let rowKeys = ["runtime.kernel_row", "runtime.mode_a_row", "runtime.mode_b_row", "runtime.counters_row"]
+        for (label, key) in zip(rowTitleLabels, rowKeys) {
+            label.stringValue = L10n.text(key)
+        }
+        let colKeys = ["runtime.column.time", "runtime.column.mode", "runtime.column.request", "runtime.column.backend", "runtime.column.status"]
+        for (column, key) in zip(table.tableColumns, colKeys) {
+            column.title = L10n.text(key)
+        }
+        table.reloadData()
+        render()
+    }
+
     func render() {
         switch store?.state.connection {
         case .ready:
-            kernelValue.stringValue = "● 运行中"
+            kernelValue.stringValue = L10n.text("runtime.kernel_running")
             kernelValue.textColor = LPTheme.green
         case .reconnecting, .discovering, .connecting:
-            kernelValue.stringValue = "● 连接中"
+            kernelValue.stringValue = L10n.text("runtime.kernel_connecting")
             kernelValue.textColor = LPTheme.amber
         case .unavailable, .incompatible, .none:
-            kernelValue.stringValue = "● 未连接"
+            kernelValue.stringValue = L10n.text("runtime.kernel_offline")
             kernelValue.textColor = LPTheme.red
         }
 
@@ -190,20 +216,20 @@ final class RuntimeViewController: NSViewController, NSTableViewDataSource, NSTa
         case .running:
             if isA {
                 if proxy == .on, let listen {
-                    return "运行中 · 系统代理 \(listen)"
+                    return L10n.format("runtime.running_proxy", listen)
                 }
                 if proxy == .off {
-                    return "运行中 · 系统代理未开启"
+                    return L10n.text("runtime.running_proxy_off_short")
                 }
-                return listen.map { "运行中 · \($0)" } ?? "运行中"
+                return listen.map { L10n.format("runtime.running_listen", $0) } ?? L10n.text("phase.running")
             }
-            return listen.map { "运行中 · http://\($0)" } ?? "运行中"
-        case .stopped: return "已停止"
-        case .starting: return "启动中"
-        case .stopping: return "停止中"
-        case .error: return "错误"
-        case .recoveryRequired: return "需要恢复系统代理"
-        case .unknown: return "状态待确认"
+            return listen.map { L10n.format("runtime.running_listen", "http://\($0)") } ?? L10n.text("phase.running")
+        case .stopped: return L10n.text("phase.stopped")
+        case .starting: return L10n.text("phase.tag.starting")
+        case .stopping: return L10n.text("phase.tag.stopping")
+        case .error: return L10n.text("phase.error")
+        case .recoveryRequired: return L10n.text("phase.recovery_required")
+        case .unknown: return L10n.text("phase.unknown")
         }
     }
 
@@ -227,14 +253,14 @@ final class RuntimeViewController: NSViewController, NSTableViewDataSource, NSTa
             field.stringValue = shortTime(item.time)
         case "mode":
             switch item.mode.lowercased() {
-            case "a", "1", "mode_a": field.stringValue = "域名"
-            case "b", "2", "mode_b": field.stringValue = "本地"
+            case "a", "1", "mode_a": field.stringValue = L10n.text("runtime.mode_a_abbr")
+            case "b", "2", "mode_b": field.stringValue = L10n.text("runtime.mode_b_abbr")
             default: field.stringValue = "—"
             }
         case "request":
             field.stringValue = "\(item.method) \(item.pathDisplay)"
         case "backend":
-            field.stringValue = item.backendHost ?? "—（直接 204）"
+            field.stringValue = item.backendHost ?? L10n.text("runtime.backend_direct")
         default:
             let code = item.status.map(String.init) ?? item.phase
             field.stringValue = item.streaming ? "\(code) · SSE" : code

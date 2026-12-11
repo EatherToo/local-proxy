@@ -148,37 +148,14 @@ public struct AppState: Equatable, Sendable {
 }
 
 public enum L10n {
+    /// Lookup via pluggable `I18nCatalog` (builtin + imported JSON packs).
     public static func text(_ key: String) -> String {
-        if let value = table[key] { return value }
-        return key
+        I18nCatalog.shared.t(key)
     }
 
-    private static let table: [String: String] = load()
-
-    private static func load() -> [String: String] {
-        // The packaged app carries its strings in Contents/Resources. SwiftPM's
-        // generated .module accessor otherwise falls back to the build machine.
-        guard let url = Bundle.main.url(forResource: "Localizable", withExtension: "strings")
-                ?? Bundle.module.url(forResource: "Localizable", withExtension: "strings") else {
-            return [:]
-        }
-        if let dict = NSDictionary(contentsOf: url) as? [String: String] {
-            return dict
-        }
-        guard let raw = try? String(contentsOf: url, encoding: .utf8) else { return [:] }
-        var parsed: [String: String] = [:]
-        for line in raw.split(whereSeparator: \.isNewline) {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            guard trimmed.contains("="), !trimmed.hasPrefix("//"), !trimmed.hasPrefix("/*") else { continue }
-            let parts = trimmed.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-            guard parts.count == 2 else { continue }
-            let key = parts[0].trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
-            var value = parts[1].trimmingCharacters(in: .whitespaces)
-            if value.hasSuffix(";") { value.removeLast() }
-            value = value.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
-            parsed[key] = value
-        }
-        return parsed
+    public static func format(_ key: String, _ args: CVarArg...) -> String {
+        let template = text(key)
+        return String(format: template, locale: Locale(identifier: I18nCatalog.shared.locale), arguments: args)
     }
 }
 
@@ -225,7 +202,7 @@ public enum PhaseText {
             }
         }
         if localized == key {
-            return code.isEmpty ? "操作失败" : code
+            return code.isEmpty ? L10n.text("error.operation_failed") : code
         }
         return localized
     }

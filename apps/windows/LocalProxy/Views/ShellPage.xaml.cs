@@ -1,5 +1,7 @@
 using LocalProxy.Models;
+using LocalProxy.Services;
 using Microsoft.UI.Xaml.Controls;
+using WinRT.Interop;
 
 namespace LocalProxy.Views;
 
@@ -13,7 +15,19 @@ public sealed partial class ShellPage : Page
     public ShellPage()
     {
         InitializeComponent();
+        ApplyLocalization();
         Navigate(PageId.Rules);
+    }
+
+    public void ApplyLocalization()
+    {
+        var i18n = I18nCatalog.Shared;
+        Nav.PaneTitle = i18n.T("app.title");
+        RulesItem.Content = i18n.T("nav.rules");
+        RuntimeItem.Content = i18n.T("nav.runtime");
+        LogsItem.Content = i18n.T("nav.logs");
+        LanguageItem.Content = i18n.T("nav.language");
+        _rules.ApplyLocalization();
     }
 
     public void Navigate(PageId page)
@@ -34,9 +48,20 @@ public sealed partial class ShellPage : Page
         };
     }
 
-    private void Nav_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+    private async void Nav_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
     {
         var tag = (args.InvokedItemContainer as NavigationViewItem)?.Tag as string;
+        if (tag == "language" || args.IsSettingsInvoked)
+        {
+            var dialog = new LanguageDialog { XamlRoot = XamlRoot };
+            if (App.Current is App app && app.WindowHandle is { } hwnd)
+            {
+                dialog.WindowHandle = hwnd;
+            }
+            await dialog.ShowAsync();
+            ApplyLocalization();
+            return;
+        }
         Navigate(tag switch
         {
             "runtime" => PageId.Runtime,

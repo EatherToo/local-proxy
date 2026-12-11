@@ -18,8 +18,8 @@ final class ModeCardView: LPCardView, NSTextFieldDelegate {
     private let toggle = NSSwitch()
     private let portField = NSTextField()
     let editor = EmbeddedRuleEditor()
-    private let cors = NSButton(checkboxWithTitle: "注入 CORS", target: nil, action: nil)
-    private let proxy = NSButton(checkboxWithTitle: "系统代理", target: nil, action: nil)
+    private let cors = NSButton(checkboxWithTitle: L10n.text("mode.cors"), target: nil, action: nil)
+    private let proxy = NSButton(checkboxWithTitle: L10n.text("mode.system_proxy"), target: nil, action: nil)
     private let trust = NSButton(title: "", target: nil, action: nil)
     private var suppress = false
     private let showsEditor: Bool
@@ -28,7 +28,7 @@ final class ModeCardView: LPCardView, NSTextFieldDelegate {
         self.mode = mode
         self.showsEditor = showsEditor
         super.init(frame: .zero)
-        let title = mode == .a ? "域名转发" : "本地服务转发"
+        let title = mode == .a ? L10n.text("mode.a.title") : L10n.text("mode.b.title")
         let titleLabel = NSTextField(labelWithString: title)
         titleLabel.font = LPTheme.cardTitle
         titleLabel.textColor = LPTheme.text
@@ -45,17 +45,17 @@ final class ModeCardView: LPCardView, NSTextFieldDelegate {
         icon.setAccessibilityElement(false)
         statusTag.setAccessibilityElement(true)
         statusTag.setAccessibilityRole(.staticText)
-        statusTag.setAccessibilityLabel("\(title)运行状态")
-        statusTag.setAccessibilityValue("已停止")
+        statusTag.setAccessibilityLabel(mode == .a ? L10n.text("mode.a.status_a11y") : L10n.text("mode.b.status_a11y"))
+        statusTag.setAccessibilityValue(L10n.text("phase.tag.stopped"))
         toggle.target = self
         toggle.action = #selector(intentChanged)
         toggle.identifier = .init("Mode\(mode.rawValue.uppercased())Switch")
-        toggle.setAccessibilityLabel("\(title)开关")
-        toggle.toolTip = "启动或停止\(title)，不提交规则草稿。"
+        toggle.setAccessibilityLabel(mode == .a ? L10n.text("mode.a.switch_a11y") : L10n.text("mode.b.switch_a11y"))
+        toggle.toolTip = L10n.format("mode.switch_tooltip", title)
         toggle.setAccessibilityHelp(toggle.toolTip)
 
         if showsEditor {
-            editor.setRuleAccessibilityLabel("\(title)规则")
+            editor.setRuleAccessibilityLabel(L10n.text("rules.editor_a11y"))
             editor.onText = { [weak self] text, composing in
                 self?.onText?(text, composing)
             }
@@ -70,13 +70,13 @@ final class ModeCardView: LPCardView, NSTextFieldDelegate {
         faultLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         faultLabel.setAccessibilityElement(true)
         faultLabel.setAccessibilityRole(.staticText)
-        faultLabel.setAccessibilityLabel("\(title)故障原因")
+        faultLabel.setAccessibilityLabel(L10n.text("mode.fault_a11y"))
 
         cors.font = .systemFont(ofSize: 12)
         cors.target = self
         cors.action = #selector(corsChanged)
-        cors.setAccessibilityLabel("\(title)注入 CORS")
-        cors.toolTip = "添加跨域响应头，并以 204 响应预检请求。"
+        cors.setAccessibilityLabel(L10n.text("mode.cors"))
+        cors.toolTip = L10n.text("mode.cors_tooltip")
         cors.setAccessibilityHelp(cors.toolTip)
         let optionsRow = NSStackView()
         optionsRow.alignment = .centerY
@@ -86,14 +86,14 @@ final class ModeCardView: LPCardView, NSTextFieldDelegate {
             proxy.font = cors.font
             proxy.target = self
             proxy.action = #selector(proxyChanged)
-            proxy.toolTip = "开启时接管系统代理；关闭后还原原有设置。"
+            proxy.toolTip = L10n.text("mode.system_proxy_tooltip")
             proxy.setAccessibilityHelp(proxy.toolTip)
             trust.bezelStyle = .roundRect
             trust.controlSize = .small
             trust.image = NSImage(systemSymbolName: "shield", accessibilityDescription: nil)
             trust.imagePosition = .imageLeading
-            trust.title = "根证书：\(PhaseText.certificate(.unknown))"
-            trust.toolTip = "查看证书详情、安装或移除信任。"
+            trust.title = L10n.format("mode.cert_button", PhaseText.certificate(.unknown))
+            trust.toolTip = L10n.text("mode.trust_tooltip")
             trust.setAccessibilityHelp(trust.toolTip)
             trust.target = self
             trust.action = #selector(trustTapped)
@@ -138,10 +138,10 @@ final class ModeCardView: LPCardView, NSTextFieldDelegate {
 
     private func makeEndpoint() -> NSView {
         let isProxy = mode == .a
-        let label = NSTextField(labelWithString: isProxy ? "代理端口" : "监听端口")
+        let label = NSTextField(labelWithString: isProxy ? L10n.text("mode.proxy_port") : L10n.text("mode.port"))
         label.font = .systemFont(ofSize: 12, weight: .medium)
         label.textColor = LPTheme.sub
-        let host = NSTextField(labelWithString: "127.0.0.1 :")
+        let host = NSTextField(labelWithString: "\(L10n.text("rules.host_loopback")) :")
         host.font = LPTheme.mono
         host.textColor = LPTheme.text
         portField.font = .monospacedDigitSystemFont(ofSize: 14, weight: .semibold)
@@ -152,10 +152,8 @@ final class ModeCardView: LPCardView, NSTextFieldDelegate {
         portField.focusRingType = .exterior
         portField.delegate = self
         portField.identifier = .init(isProxy ? "ModeAProxyPort" : "ModeBListenPort")
-        portField.setAccessibilityLabel(isProxy ? "域名转发代理端口" : "本地服务转发监听端口")
-        portField.toolTip = isProxy
-            ? "模式 A 在 127.0.0.1 的代理监听端口。运行中也可编辑，点击「应用」后生效。"
-            : "127.0.0.1 的监听端口。运行中也可编辑，点击「应用」后生效。"
+        portField.setAccessibilityLabel(isProxy ? L10n.text("mode.proxy_port_a11y") : L10n.text("mode.local_port_a11y"))
+        portField.toolTip = L10n.text("mode.port_help")
         portField.setAccessibilityHelp(portField.toolTip)
         portField.widthAnchor.constraint(equalToConstant: 72).isActive = true
         let endpoint = NSStackView(views: [label, host, portField])
@@ -218,7 +216,7 @@ final class ModeCardView: LPCardView, NSTextFieldDelegate {
             faultLabel.isHidden = false
         }
         if mode == .a {
-            let title = "根证书：\(PhaseText.certificate(certificate))"
+            let title = L10n.format("mode.cert_button", PhaseText.certificate(certificate))
             if trust.title != title { trust.title = title }
         }
     }
@@ -232,14 +230,14 @@ final class ModeCardView: LPCardView, NSTextFieldDelegate {
     private static func tagContent(phase: RuntimePhase, proxy: SystemProxyState?) -> (String, StatusTagView.Style) {
         switch phase {
         case .running:
-            if let proxy, proxy == .off { return ("监听中", .warn) }
-            return ("运行中", .on)
-        case .stopped: return ("已停止", .off)
-        case .starting: return ("启动中", .warn)
-        case .stopping: return ("停止中", .warn)
-        case .error: return ("错误", .error)
-        case .recoveryRequired: return ("需恢复", .error)
-        case .unknown: return ("待确认", .warn)
+            if let proxy, proxy == .off { return (L10n.text("phase.tag.listening"), .warn) }
+            return (L10n.text("phase.tag.running"), .on)
+        case .stopped: return (L10n.text("phase.tag.stopped"), .off)
+        case .starting: return (L10n.text("phase.tag.starting"), .warn)
+        case .stopping: return (L10n.text("phase.tag.stopping"), .warn)
+        case .error: return (L10n.text("phase.tag.error"), .error)
+        case .recoveryRequired: return (L10n.text("phase.tag.recovery"), .error)
+        case .unknown: return (L10n.text("phase.tag.pending"), .warn)
         }
     }
 
@@ -363,7 +361,7 @@ final class EmbeddedRuleEditor: NSView {
 
     func setRuleAccessibilityLabel(_ label: String) {
         textView.setAccessibilityLabel(label)
-        textView.setAccessibilityHelp("编辑规则草稿，点击「应用」后生效。")
+        textView.setAccessibilityHelp(L10n.text("rules.editor_help"))
     }
 
     func setTextIfNeeded(_ text: String) {

@@ -13,6 +13,8 @@ final class StatusItemController: NSObject {
     private let statusSummary = NSMenuItem()
     private let copyShell = NSMenuItem()
     private let systemProxy = NSMenuItem()
+    private let openItem = NSMenuItem()
+    private let quitItem = NSMenuItem()
 
     var test_menu: NSMenu? { item?.menu }
 
@@ -32,19 +34,20 @@ final class StatusItemController: NSObject {
         if let button = item.button {
             button.image = TrayIconImage.normal()
             button.imagePosition = .imageOnly
-            button.toolTip = "Flash Proxy"
+            button.toolTip = L10n.text("app.title")
         }
 
         let menu = NSMenu()
-        let open = NSMenuItem(title: "显示窗口", action: #selector(openWindow), keyEquivalent: "o")
-        open.keyEquivalentModifierMask = [.command, .shift]
-        open.target = self
-        menu.addItem(open)
+        openItem.title = L10n.text("tray.show_window")
+        openItem.action = #selector(openWindow)
+        openItem.keyEquivalent = "o"
+        openItem.keyEquivalentModifierMask = [.command, .shift]
+        openItem.target = self
+        menu.addItem(openItem)
 
         statusSummary.isEnabled = false
         menu.addItem(statusSummary)
 
-        copyShell.title = "复制 Shell 命令"
         copyShell.target = self
         copyShell.action = #selector(copyShellCommand)
         menu.addItem(copyShell)
@@ -62,9 +65,11 @@ final class StatusItemController: NSObject {
         menu.addItem(modeB)
         menu.addItem(.separator())
 
-        let quit = NSMenuItem(title: "退出 Flash Proxy", action: #selector(quit), keyEquivalent: "q")
-        quit.target = self
-        menu.addItem(quit)
+        quitItem.title = L10n.format("menu.quit_named", L10n.text("app.title"))
+        quitItem.action = #selector(quit)
+        quitItem.keyEquivalent = "q"
+        quitItem.target = self
+        menu.addItem(quitItem)
         item.menu = menu
         self.item = item
         update(phaseA: .unknown, phaseB: .unknown, proxy: .unknown, shellPort: nil, systemProxyBusy: false)
@@ -77,35 +82,39 @@ final class StatusItemController: NSObject {
         shellPort: UInt16?,
         systemProxyBusy: Bool
     ) {
-        statusSummary.title = "内核 · \(short(phaseA == .error || phaseB == .error ? .error : phaseA == .running || phaseB == .running ? .running : phaseA))"
-        modeA.title = "模式① 域名转发 · \(PhaseText.title(phaseA, systemProxy: proxy))"
-        modeB.title = "模式② 本地服务转发 · \(PhaseText.title(phaseB))"
+        openItem.title = L10n.text("tray.show_window")
+        quitItem.title = L10n.format("menu.quit_named", L10n.text("app.title"))
+        item?.button?.toolTip = L10n.text("app.title")
+
+        statusSummary.title = L10n.format("tray.kernel_summary", short(phaseA == .error || phaseB == .error ? .error : phaseA == .running || phaseB == .running ? .running : phaseA))
+        modeA.title = L10n.format("tray.mode_a", PhaseText.title(phaseA, systemProxy: proxy))
+        modeB.title = L10n.format("tray.mode_b", PhaseText.title(phaseB))
 
         if let shellPort {
-            copyShell.title = "复制 Shell 命令"
+            copyShell.title = L10n.text("tray.copy_shell")
             copyShell.isEnabled = true
             copyShell.toolTip = Self.shellExportCommand(port: shellPort)
         } else {
-            copyShell.title = "复制 Shell 命令（代理端口未就绪）"
+            copyShell.title = L10n.text("tray.copy_shell_disabled")
             copyShell.isEnabled = false
-            copyShell.toolTip = "等待配置加载或模式 A 监听后再复制。"
+            copyShell.toolTip = L10n.text("tray.copy_shell_hint")
         }
 
         switch proxy {
         case .on:
-            systemProxy.title = "关闭系统代理"
+            systemProxy.title = L10n.text("tray.proxy_on")
             systemProxy.state = .on
         case .applying:
-            systemProxy.title = "正在设置系统代理…"
+            systemProxy.title = L10n.text("tray.proxy_applying")
             systemProxy.state = .mixed
         case .restoring:
-            systemProxy.title = "正在恢复系统代理…"
+            systemProxy.title = L10n.text("tray.proxy_restoring")
             systemProxy.state = .mixed
         case .error:
-            systemProxy.title = "系统代理出错 · 重试开启"
+            systemProxy.title = L10n.text("tray.proxy_error")
             systemProxy.state = .off
         default:
-            systemProxy.title = "开启系统代理"
+            systemProxy.title = L10n.text("tray.proxy_off")
             systemProxy.state = .off
         }
         systemProxy.isEnabled = !systemProxyBusy && proxy != .applying && proxy != .restoring
@@ -135,10 +144,10 @@ final class StatusItemController: NSObject {
 
     private func short(_ phase: RuntimePhase) -> String {
         switch phase {
-        case .running: return "运行中"
-        case .stopped: return "已停止"
-        case .error, .recoveryRequired: return "异常"
-        default: return "…"
+        case .running: return L10n.text("tray.short.running")
+        case .stopped: return L10n.text("tray.short.stopped")
+        case .error, .recoveryRequired: return L10n.text("tray.short.error")
+        default: return L10n.text("tray.short.pending")
         }
     }
 

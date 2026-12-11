@@ -3,6 +3,8 @@ import AppKit
 public enum LocalProxyMain {
     @MainActor
     public static func start() {
+        // Language packs must be ready before any UI / menu construction.
+        _ = I18nCatalog.shared.bootstrap()
         let app = NSApplication.shared
         app.setActivationPolicy(.regular)
         let delegate = AppDelegate()
@@ -20,11 +22,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private let coordinator = AppCoordinator()
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
+        coordinator.onMenuNeedsReload = { [weak self] in self?.installMainMenu() }
         Task { await coordinator.start() }
     }
 
     public func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        // Stay in menu bar after closing the window.
         false
     }
 
@@ -37,7 +39,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             let allow = await withTimeout(seconds: 8) {
                 await self.coordinator.shutdown()
-            } ?? true // timed out waiting for kernel — still leave the UI
+            } ?? true
             NSApp.reply(toApplicationShouldTerminate: allow)
         }
         return .terminateLater
@@ -49,35 +51,38 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func installMainMenu() {
         let main = NSMenu()
-        let appName = "Flash Proxy"
+        let appName = L10n.text("app.title")
 
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "关于 \(appName)", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(withTitle: L10n.format("menu.about", appName), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
-        let quit = appMenu.addItem(withTitle: "退出 \(appName)", action: #selector(quitFromMenu), keyEquivalent: "q")
+        let language = appMenu.addItem(withTitle: L10n.text("menu.language"), action: #selector(openLanguage), keyEquivalent: "")
+        language.target = self
+        appMenu.addItem(.separator())
+        let quit = appMenu.addItem(withTitle: L10n.format("menu.quit_named", appName), action: #selector(quitFromMenu), keyEquivalent: "q")
         quit.target = self
         appMenuItem.submenu = appMenu
         main.addItem(appMenuItem)
 
         let editItem = NSMenuItem()
-        let edit = NSMenu(title: "编辑")
-        edit.addItem(withTitle: "撤销", action: Selector(("undo:")), keyEquivalent: "z")
-        edit.addItem(withTitle: "重做", action: Selector(("redo:")), keyEquivalent: "Z")
+        let edit = NSMenu(title: L10n.text("menu.edit"))
+        edit.addItem(withTitle: L10n.text("menu.undo"), action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: L10n.text("menu.redo"), action: Selector(("redo:")), keyEquivalent: "Z")
         edit.addItem(.separator())
-        edit.addItem(withTitle: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        edit.addItem(withTitle: "拷贝", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        edit.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        edit.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(withTitle: L10n.text("menu.cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: L10n.text("menu.copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: L10n.text("menu.paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: L10n.text("menu.select_all"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         editItem.submenu = edit
         main.addItem(editItem)
 
         let windowItem = NSMenuItem()
-        let windowMenu = NSMenu(title: "窗口")
-        windowMenu.addItem(withTitle: "打开主窗口", action: #selector(openMain), keyEquivalent: "0")
+        let windowMenu = NSMenu(title: L10n.text("menu.window"))
+        windowMenu.addItem(withTitle: L10n.text("menu.open_main"), action: #selector(openMain), keyEquivalent: "0")
         windowMenu.items.last?.target = self
-        windowMenu.addItem(withTitle: "最小化", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
-        windowMenu.addItem(withTitle: "关闭窗口", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowMenu.addItem(withTitle: L10n.text("menu.minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowMenu.addItem(withTitle: L10n.text("menu.close_window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         windowItem.submenu = windowMenu
         main.addItem(windowItem)
         NSApp.windowsMenu = windowMenu
@@ -91,6 +96,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openMain() {
         coordinator.showMainWindow()
+    }
+
+    @objc private func openLanguage() {
+        coordinator.openLanguage()
     }
 }
 

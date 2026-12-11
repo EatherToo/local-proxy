@@ -5,6 +5,8 @@ import XCTest
 @MainActor
 final class ModeStartFailureTests: XCTestCase {
     func testPhaseTextPrefersConcreteServerMessage() {
+        _ = I18nCatalog.shared.bootstrap()
+        _ = I18nCatalog.shared.setLocale("zh-CN")
         XCTAssertEqual(
             PhaseText.error(code: "port_in_use", message: "端口 10086 已被占用，请更换端口或关闭占用进程后重试"),
             "端口 10086 已被占用，请更换端口或关闭占用进程后重试"

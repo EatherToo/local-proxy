@@ -105,6 +105,8 @@ final class ProxyPortAndTrayTests: XCTestCase {
 
     func testTrayMenuShowsWindowShellProxyAndModeActions() throws {
         _ = NSApplication.shared
+        _ = I18nCatalog.shared.bootstrap()
+        _ = I18nCatalog.shared.setLocale("zh-CN")
         let status = StatusItemController()
         var opened = 0, copied = 0, proxied = 0, toggled: [ProxyMode] = [], quit = 0
         status.install(

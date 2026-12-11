@@ -17,6 +17,10 @@ final class ShellViewController: NSViewController {
     private var contentTopToRoot: NSLayoutConstraint!
     private var contentTopToNotice: NSLayoutConstraint!
     private var noticeHeightZero: NSLayoutConstraint!
+    private var brandNameLabel: NSTextField!
+    private var workspaceSectionLabel: NSTextField!
+    private var languageButton: NSButton!
+    var onOpenLanguage: (() -> Void)?
 
     init(store: AppStore, rules: RulesViewModel, modes: ModeViewModel, runtime: RuntimeViewModel, logs: LogsViewModel, certificates: CertificateViewModel) {
         self.store = store
@@ -47,23 +51,25 @@ final class ShellViewController: NSViewController {
         mark.image = NSImage(systemSymbolName: "arrow.left.arrow.right", accessibilityDescription: nil)
         mark.symbolConfiguration = .init(pointSize: 16, weight: .semibold)
         mark.contentTintColor = .white
-        let name = NSTextField(labelWithString: "Flash Proxy")
+        let name = NSTextField(labelWithString: L10n.text("app.title"))
         name.font = .systemFont(ofSize: 17, weight: .bold)
         name.textColor = .white
+        brandNameLabel = name
         let brand = NSStackView(views: [mark, name])
         brand.spacing = 9
-        let section = NSTextField(labelWithString: "工作区")
+        let section = NSTextField(labelWithString: L10n.text("nav.workspace"))
         section.font = .systemFont(ofSize: 11, weight: .semibold)
         section.textColor = LPTheme.railSecondary
+        workspaceSectionLabel = section
         let navStack = NSStackView()
         navStack.orientation = .vertical
         navStack.spacing = 4
         navStack.alignment = .leading
         navStack.translatesAutoresizingMaskIntoConstraints = false
         let items: [(PageID, String, String)] = [
-            (.rules, "list.bullet.rectangle.portrait", "规则"),
-            (.runtime, "waveform.path.ecg", "运行状态"),
-            (.logs, "list.bullet.rectangle", "连接日志"),
+            (.rules, "list.bullet.rectangle.portrait", L10n.text("nav.rules")),
+            (.runtime, "waveform.path.ecg", L10n.text("nav.runtime")),
+            (.logs, "list.bullet.rectangle", L10n.text("nav.logs")),
         ]
         for (page, icon, title) in items {
             let btn = NavItemButton(icon: icon, title: title)
@@ -84,7 +90,21 @@ final class ShellViewController: NSViewController {
         connection.spacing = 7
         updateConnection(store.state.connection)
         store.observe { [weak self] in self?.updateConnection($0.connection) }
-        for item in [brand, section, navStack, connection] as [NSView] {
+
+        let language = NSButton(title: L10n.text("nav.language"), target: self, action: #selector(languageClicked))
+        language.bezelStyle = .inline
+        language.controlSize = .regular
+        language.image = NSImage(systemSymbolName: "globe", accessibilityDescription: nil)
+        language.imagePosition = .imageLeading
+        language.contentTintColor = LPTheme.railSecondary
+        language.font = .systemFont(ofSize: 12, weight: .medium)
+        language.isBordered = false
+        language.setButtonType(.momentaryChange)
+        language.setAccessibilityLabel(L10n.text("menu.language"))
+        language.identifier = .init("Nav.language")
+        languageButton = language
+
+        for item in [brand, section, navStack, language, connection] as [NSView] {
             item.translatesAutoresizingMaskIntoConstraints = false
             sidebar.addSubview(item)
         }
@@ -98,6 +118,9 @@ final class ShellViewController: NSViewController {
             navStack.leadingAnchor.constraint(equalTo: sidebar.leadingAnchor, constant: 10),
             navStack.trailingAnchor.constraint(equalTo: sidebar.trailingAnchor, constant: -10),
             navStack.topAnchor.constraint(equalTo: section.bottomAnchor, constant: 9),
+            language.leadingAnchor.constraint(equalTo: section.leadingAnchor),
+            language.trailingAnchor.constraint(lessThanOrEqualTo: sidebar.trailingAnchor, constant: -10),
+            language.bottomAnchor.constraint(equalTo: connection.topAnchor, constant: -10),
             connection.leadingAnchor.constraint(equalTo: section.leadingAnchor),
             connection.bottomAnchor.constraint(equalTo: sidebar.bottomAnchor, constant: -19),
         ])
@@ -115,7 +138,7 @@ final class ShellViewController: NSViewController {
         noticeBanner.translatesAutoresizingMaskIntoConstraints = false
         noticeBanner.setAccessibilityElement(true)
         noticeBanner.setAccessibilityRole(.staticText)
-        noticeBanner.setAccessibilityLabel("运行提示")
+        noticeBanner.setAccessibilityLabel(L10n.text("runtime.title"))
         store.observe { [weak self] in self?.updateNotice($0.notice) }
 
         contentHost.translatesAutoresizingMaskIntoConstraints = false
@@ -168,12 +191,33 @@ final class ShellViewController: NSViewController {
         guard displayedConnection != phase else { return }
         displayedConnection = phase
         switch phase {
-        case .ready: connectionLabel.stringValue = "内核已连接"; connectionDot.contentTintColor = .systemMint
-        case .discovering, .connecting: connectionLabel.stringValue = "正在连接内核"; connectionDot.contentTintColor = .systemYellow
-        case .reconnecting: connectionLabel.stringValue = "正在重新连接"; connectionDot.contentTintColor = .systemYellow
-        case .incompatible: connectionLabel.stringValue = "内核版本不兼容"; connectionDot.contentTintColor = .systemOrange
-        case .unavailable: connectionLabel.stringValue = "内核未连接"; connectionDot.contentTintColor = .systemOrange
+        case .ready: connectionLabel.stringValue = L10n.text("connection.kernel_ready"); connectionDot.contentTintColor = .systemMint
+        case .discovering, .connecting: connectionLabel.stringValue = L10n.text("connection.kernel_connecting"); connectionDot.contentTintColor = .systemYellow
+        case .reconnecting: connectionLabel.stringValue = L10n.text("connection.kernel_reconnecting"); connectionDot.contentTintColor = .systemYellow
+        case .incompatible: connectionLabel.stringValue = L10n.text("connection.kernel_incompatible"); connectionDot.contentTintColor = .systemOrange
+        case .unavailable: connectionLabel.stringValue = L10n.text("connection.kernel_unavailable"); connectionDot.contentTintColor = .systemOrange
         }
+    }
+
+    func applyLocalization() {
+        brandNameLabel?.stringValue = L10n.text("app.title")
+        workspaceSectionLabel?.stringValue = L10n.text("nav.workspace")
+        languageButton?.title = L10n.text("nav.language")
+        languageButton?.setAccessibilityLabel(L10n.text("menu.language"))
+        let titles: [PageID: String] = [
+            .rules: L10n.text("nav.rules"),
+            .runtime: L10n.text("nav.runtime"),
+            .logs: L10n.text("nav.logs"),
+        ]
+        for (page, title) in titles {
+            navButtons[page]?.setTitle(title)
+        }
+        displayedConnection = nil
+        updateConnection(store.state.connection)
+        noticeBanner.setAccessibilityLabel(L10n.text("runtime.title"))
+        rulesPage.applyLocalization()
+        runtimePage.applyLocalization()
+        logsPage.applyLocalization()
     }
 
     func selectPage(_ page: PageID) {
@@ -214,11 +258,15 @@ final class ShellViewController: NSViewController {
     @objc private func navClicked(_ sender: NavItemButton) {
         selectPage(sender.page)
     }
+
+    @objc private func languageClicked() {
+        onOpenLanguage?()
+    }
 }
 
 final class NavItemButton: NSButton {
     var page: PageID = .rules
-    private let label: String
+    private var label: String
     var isActive = false {
         didSet { if oldValue != isActive { updateStyle() } }
     }
@@ -243,6 +291,12 @@ final class NavItemButton: NSButton {
 
     required init?(coder: NSCoder) { nil }
 
+    func setTitle(_ title: String) {
+        label = title
+        setAccessibilityLabel(title)
+        updateStyle()
+    }
+
     private func updateStyle() {
         let ink = isActive ? NSColor.white : LPTheme.railSecondary
         contentTintColor = ink
@@ -251,7 +305,7 @@ final class NavItemButton: NSButton {
             .foregroundColor: ink,
         ])
         layer?.backgroundColor = (isActive ? LPTheme.railSelected : .clear).cgColor
-        setAccessibilityValue(isActive ? "当前页面" : nil)
+        setAccessibilityValue(isActive ? L10n.text("nav.current_page") : nil)
     }
 }
 

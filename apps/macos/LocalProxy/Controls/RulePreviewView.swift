@@ -40,7 +40,7 @@ final class RulePreviewView: NSView {
             summary.stringValue = L10n.text("preview.draft")
         } else {
             let lines = preview.map { item in
-                let mark = item.effective ? "生效" : "覆盖"
+                let mark = item.effective ? L10n.text("preview.mark_effective") : L10n.text("preview.mark_overridden")
                 return "\(item.sourceLine) \(item.mode) \(mark) \(item.entryURL) → \(item.backendURL)"
             }
             summary.stringValue = lines.joined(separator: "\n")

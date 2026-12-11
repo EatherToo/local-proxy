@@ -372,7 +372,7 @@ public final class RulesViewModel {
         if let pending = unconfirmed {
             guard case let .applyConfig(body) = pending.command.kind,
                   let latest = await reloadHandler?() else {
-                message = "结果待确认，点击应用重试"
+                message = L10n.text("rules.retry_unconfirmed")
                 return
             }
             if latest.revision != body.baseRevision {
@@ -392,7 +392,7 @@ public final class RulesViewModel {
         let generation = draft.generation
         let body = ValidateBody(baseRevision: draft.baseRevision, draftID: "ui:\(generation)", candidate: draft.candidate)
         guard let result = await validateHandler?(body) else {
-            message = "未应用：校验请求失败，请重试"
+            message = L10n.text("rules.validate_failed")
             return
         }
         guard generation == draft.generation, result.draftID == body.draftID else { return }
@@ -406,7 +406,7 @@ public final class RulesViewModel {
         draft.valid = result.valid
         guard result.valid else {
             let d = result.diagnostics.first(where: { $0.severity == "error" })
-            let whereText = [d?.mode?.uppercased(), d?.line.map { "第 \($0) 行" }].compactMap { $0 }.joined(separator: " ")
+            let whereText = [d?.mode?.uppercased(), d?.line.map { String(format: L10n.text("rules.line_n"), $0) }].compactMap { $0 }.joined(separator: " ")
             message = [whereText, d?.message ?? L10n.text("error.config_invalid")].filter { !$0.isEmpty }.joined(separator: "：")
             return
         }
@@ -436,7 +436,7 @@ public final class RulesViewModel {
             var retry = command
             retry.idempotencyKey = key
             unconfirmed = (retry, generation)
-            message = "结果待确认，点击应用重试"
+            message = L10n.text("rules.retry_unconfirmed")
         case let .failed(code, _, _, detail):
             message = PhaseText.error(code: code, message: detail)
         }

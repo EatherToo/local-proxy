@@ -253,7 +253,7 @@ final class CertificateSheetController: NSWindowController, NSWindowDelegate {
         exportButton.isEnabled = !busy && created
         doneButton.isEnabled = !busy
         generateButton.title = busy && model.operationPhase == "running"
-            ? "生成中…"
+            ? L10n.text("cert.generating")
             : L10n.text("cert.generate")
         installButton.bezelColor = installButton.isEnabled ? LPTheme.primary : nil
 
@@ -308,15 +308,15 @@ final class CertificateSheetController: NSWindowController, NSWindowDelegate {
     }
 
     @objc private func generate() {
-        runAction(busyTitle: "生成中…") { await self.model.ensureGenerated() }
+        runAction(busyTitle: L10n.text("cert.generating")) { await self.model.ensureGenerated() }
     }
 
     @objc private func install() {
-        runAction(busyTitle: "安装中…") { await self.model.install() }
+        runAction(busyTitle: L10n.text("cert.installing")) { await self.model.install() }
     }
 
     @objc private func uninstall() {
-        runAction(busyTitle: "移除中…") { await self.model.uninstall() }
+        runAction(busyTitle: L10n.text("cert.uninstalling")) { await self.model.uninstall() }
     }
 
     @objc private func exportCert() {
@@ -335,7 +335,7 @@ final class CertificateSheetController: NSWindowController, NSWindowDelegate {
                 return
             }
             guard let pem = model.exportedPEM, !pem.isEmpty else {
-                model.noteError("导出结果为空")
+                model.noteError(L10n.text("cert.export_empty"))
                 render()
                 return
             }

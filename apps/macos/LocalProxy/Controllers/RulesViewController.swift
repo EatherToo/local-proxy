@@ -9,14 +9,15 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
     private let chipB: ModeToolbarChip
     private let groupTable = NSTableView()
     private let editor = EmbeddedRuleEditor()
-    private let applyButton = NSButton(title: "应用", target: nil, action: nil)
-    private let reloadButton = NSButton(title: "处理冲突…", target: nil, action: nil)
+    private let applyButton = NSButton(title: L10n.text("rules.apply"), target: nil, action: nil)
+    private let reloadButton = NSButton(title: L10n.text("rules.conflict"), target: nil, action: nil)
     private let applyStatus = NSTextField(labelWithString: "")
     private let progress = NSProgressIndicator()
     private let statusIcon = NSImageView()
-    private let addGroupButton = NSButton(title: "新建", target: nil, action: nil)
-    private let renameGroupButton = NSButton(title: "重命名", target: nil, action: nil)
-    private let deleteGroupButton = NSButton(title: "删除", target: nil, action: nil)
+    private let addGroupButton = NSButton(title: L10n.text("group.add"), target: nil, action: nil)
+    private let renameGroupButton = NSButton(title: L10n.text("group.rename"), target: nil, action: nil)
+    private let deleteGroupButton = NSButton(title: L10n.text("group.delete"), target: nil, action: nil)
+    private let groupHeader = NSTextField(labelWithString: L10n.text("group.title"))
     private var lastSymbol = ""
     private var certificateSheet: CertificateSheetController?
     private var settingsSheet: ModeSettingsSheetController?
@@ -56,7 +57,6 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
         modeBar.identifier = .init("ModeToolbar")
         modeBar.translatesAutoresizingMaskIntoConstraints = false
 
-        let groupHeader = NSTextField(labelWithString: "规则组")
         groupHeader.font = .systemFont(ofSize: 12, weight: .semibold)
         groupHeader.textColor = LPTheme.sub
         groupHeader.setContentHuggingPriority(.required, for: .vertical)
@@ -108,7 +108,7 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
         left.translatesAutoresizingMaskIntoConstraints = false
 
         editor.identifier = .init("RulesEditor")
-        editor.setRuleAccessibilityLabel("规则原文")
+        editor.setRuleAccessibilityLabel(L10n.text("rules.editor_a11y"))
         editor.onText = { [weak self] text, composing in
             self?.rules.editSelectedRules(text, composing: composing)
         }
@@ -128,7 +128,7 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
         applyButton.bezelColor = LPTheme.primary
         applyButton.keyEquivalent = "\r"
         applyButton.keyEquivalentModifierMask = [.command]
-        applyButton.toolTip = "校验并应用草稿（⌘↩）"
+        applyButton.toolTip = L10n.text("rules.apply_tooltip")
         reloadButton.target = self
         reloadButton.action = #selector(reloadRules)
         reloadButton.bezelStyle = .rounded
@@ -205,7 +205,7 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
 
     private func configureGroupTable() {
         let column = NSTableColumn(identifier: .init("group"))
-        column.title = "组"
+        column.title = L10n.text("group.column")
         column.width = 120
         groupTable.addTableColumn(column)
         groupTable.headerView = nil
@@ -287,9 +287,9 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
     }
 
     private func renderApplyStatus() {
-        var text = rules.isApplying ? "正在应用…" : (!rules.message.isEmpty ? rules.message : (rules.draft.dirty ? "有未应用的更改" : "无待应用的更改"))
+        var text = rules.isApplying ? L10n.text("rules.applying") : (!rules.message.isEmpty ? rules.message : (rules.draft.dirty ? L10n.text("rules.dirty") : L10n.text("rules.clean")))
         if !rules.isApplying && rules.message.isEmpty && rules.draft.dirty && rules.draft.portAffectedLines > 0 {
-            text += " · 已更新 \(rules.draft.portAffectedLines) 行入口端口"
+            text += String(format: L10n.text("rules.port_lines_updated"), rules.draft.portAffectedLines)
         }
         if applyStatus.stringValue != text { applyStatus.stringValue = text; applyStatus.toolTip = text }
         let problem = rules.needsReload || (rules.draft.dirty && !rules.message.isEmpty)
@@ -317,6 +317,22 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
                 preview: preview
             )
         }
+    }
+
+    func applyLocalization() {
+        groupHeader.stringValue = L10n.text("group.title")
+        addGroupButton.title = L10n.text("group.add")
+        renameGroupButton.title = L10n.text("group.rename")
+        deleteGroupButton.title = L10n.text("group.delete")
+        applyButton.title = L10n.text("rules.apply")
+        applyButton.toolTip = L10n.text("rules.apply_tooltip")
+        reloadButton.title = L10n.text("rules.conflict")
+        editor.setRuleAccessibilityLabel(L10n.text("rules.editor_a11y"))
+        groupTable.tableColumns.first?.title = L10n.text("group.column")
+        chipA.applyLocalization()
+        chipB.applyLocalization()
+        renderApplyStatus()
+        renderRuntime()
     }
 
     func renderRuntime() {
@@ -348,11 +364,11 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
     @objc private func reloadRules() {
         guard let window = view.window else { return }
         let alert = NSAlert()
-        alert.messageText = "已保存的配置有变化"
-        alert.informativeText = "可以保留你改过的字段，或加载已保存版本并放弃草稿。保留后仍需点击「应用」才会提交。"
-        alert.addButton(withTitle: "保留草稿")
-        alert.addButton(withTitle: "放弃草稿并加载")
-        alert.addButton(withTitle: "取消")
+        alert.messageText = L10n.text("rules.conflict_title")
+        alert.informativeText = L10n.text("rules.conflict_body")
+        alert.addButton(withTitle: L10n.text("rules.keep_draft"))
+        alert.addButton(withTitle: L10n.text("rules.discard_draft"))
+        alert.addButton(withTitle: L10n.text("cancel"))
         alert.beginSheetModal(for: window) { response in
             guard response == .alertFirstButtonReturn || response == .alertSecondButtonReturn else { return }
             Task { await self.rules.reloadAfterConflict(keepingEdits: response == .alertFirstButtonReturn) }
@@ -367,10 +383,10 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
     @objc private func renameGroup() {
         guard let group = rules.selectedGroup, let window = view.window else { return }
         let alert = NSAlert()
-        alert.messageText = "重命名规则组"
-        alert.informativeText = "名称在配置内需唯一。"
-        alert.addButton(withTitle: "确定")
-        alert.addButton(withTitle: "取消")
+        alert.messageText = L10n.text("group.rename_prompt")
+        alert.informativeText = L10n.text("group.rename_unique")
+        alert.addButton(withTitle: L10n.text("confirm"))
+        alert.addButton(withTitle: L10n.text("cancel"))
         let field = NSTextField(string: group.name)
         field.frame = NSRect(x: 0, y: 0, width: 240, height: 24)
         alert.accessoryView = field
@@ -378,8 +394,8 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
             guard response == .alertFirstButtonReturn else { return }
             if !self.rules.renameGroup(group.id, to: field.stringValue) {
                 let fail = NSAlert()
-                fail.messageText = "无法重命名"
-                fail.informativeText = "名称不能为空或与其他组重复。"
+                fail.messageText = L10n.text("group.rename_fail")
+                fail.informativeText = L10n.text("group.rename_fail_body")
                 fail.beginSheetModal(for: window)
             } else {
                 self.reloadGroupTable()
@@ -391,10 +407,10 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
         guard let group = rules.selectedGroup, let window = view.window else { return }
         guard rules.draft.candidate.ruleGroups.count > 1 else { return }
         let alert = NSAlert()
-        alert.messageText = "删除规则组「\(group.name)」？"
-        alert.informativeText = "删除后需点击「应用」才会写入配置。至少保留一组。"
-        alert.addButton(withTitle: "删除")
-        alert.addButton(withTitle: "取消")
+        alert.messageText = L10n.format("group.delete_confirm_title", group.name)
+        alert.informativeText = L10n.text("group.delete_body")
+        alert.addButton(withTitle: L10n.text("delete"))
+        alert.addButton(withTitle: L10n.text("cancel"))
         alert.beginSheetModal(for: window) { response in
             guard response == .alertFirstButtonReturn else { return }
             _ = self.rules.deleteGroup(group.id)

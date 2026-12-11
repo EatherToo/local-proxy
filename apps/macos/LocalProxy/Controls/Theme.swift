@@ -40,16 +40,19 @@ enum LPTheme {
 
 /// Shared hierarchy for the three workspace pages. No custom drawing of text.
 final class WorkspaceHeading: NSStackView {
+    private let heading: NSTextField
+    private let detail: NSTextField
+
     init(_ title: String, subtitle: String) {
+        heading = NSTextField(labelWithString: title)
+        detail = NSTextField(labelWithString: subtitle)
         super.init(frame: .zero)
         orientation = .vertical
         alignment = .leading
         spacing = 3
-        let heading = NSTextField(labelWithString: title)
         heading.font = .systemFont(ofSize: 23, weight: .bold)
         heading.textColor = LPTheme.text
         heading.setAccessibilityRole(.init(rawValue: "AXHeading"))
-        let detail = NSTextField(labelWithString: subtitle)
         detail.font = .systemFont(ofSize: 12)
         detail.textColor = LPTheme.sub
         addArrangedSubview(heading)
@@ -57,6 +60,11 @@ final class WorkspaceHeading: NSStackView {
     }
 
     required init?(coder: NSCoder) { nil }
+
+    func setTexts(title: String, subtitle: String) {
+        heading.stringValue = title
+        detail.stringValue = subtitle
+    }
 }
 
 class LPCardView: NSView {
@@ -89,7 +97,7 @@ final class StatusTagView: NSView {
             label.topAnchor.constraint(equalTo: topAnchor, constant: 2),
             label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2),
         ])
-        set(text: "已停止", style: .off)
+        set(text: L10n.text("phase.tag.stopped"), style: .off)
     }
 
     required init?(coder: NSCoder) { nil }

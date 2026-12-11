@@ -17,6 +17,8 @@ final class AppCoordinator {
     private var session: SessionCoordinator?
     private var control: ControlClient?
     private var controlInstance: String?
+    private var languageSheet: LanguageSheetController?
+    var onMenuNeedsReload: (() -> Void)?
 
     init() {
         let transport = ClosureTransport()
@@ -35,6 +37,7 @@ final class AppCoordinator {
             logs: logs,
             certificates: certificates
         )
+        window.shell.onOpenLanguage = { [weak self] in self?.openLanguage() }
         rules.applyHandler = { command in
             await queue.execute(command)
         }
@@ -169,7 +172,7 @@ final class AppCoordinator {
         let board = NSPasteboard.general
         board.clearContents()
         board.setString(text, forType: .string)
-        store.dispatch(.notice("已复制 Shell 代理命令"))
+        store.dispatch(.notice(L10n.text("tray.shell_copied")))
     }
 
     private func toggleSystemProxyPreference() async {
@@ -211,19 +214,69 @@ final class AppCoordinator {
             store.dispatch(.notice(PhaseText.error(code: code, message: message)))
             showMainWindow()
         case .pendingConfirmation:
-            store.dispatch(.notice("结果待确认，请打开窗口后重试"))
+            store.dispatch(.notice(L10n.text("mode.pending_open")))
             showMainWindow()
         case .failed:
             store.dispatch(.notice(L10n.text("connection.unavailable")))
         }
     }
 
+    var mainWindow: NSWindow? { window.window }
+
     func showMainWindow() {
         // Just raise the existing window — do not re-selectPage (view teardown) on reopen.
         window.show()
         if let version = store.state.kernelVersion.nilIfEmpty {
             window.window?.title = "\(L10n.text("app.title")) \(version)"
+        } else {
+            window.window?.title = L10n.text("app.title")
         }
+    }
+
+    /// Refresh visible chrome after a language pack change.
+    func reloadLocalization() {
+        window.window?.title = store.state.kernelVersion.nilIfEmpty.map { "\(L10n.text("app.title")) \($0)" } ?? L10n.text("app.title")
+        window.shell.applyLocalization()
+        window.render()
+        refreshStatusItem(with: store.state)
+        onMenuNeedsReload?()
+    }
+
+    func openLanguage() {
+        // Tear down any previous sheet so a stuck reference cannot block reopen.
+        if let existing = languageSheet {
+            if let sheetWindow = existing.window, let parent = sheetWindow.sheetParent {
+                parent.endSheet(sheetWindow)
+            } else {
+                existing.window?.close()
+            }
+            languageSheet = nil
+        }
+        guard let host = window.window else {
+            showMainWindow()
+            guard let host = window.window else { return }
+            presentLanguage(over: host)
+            return
+        }
+        presentLanguage(over: host)
+    }
+
+    private func presentLanguage(over host: NSWindow) {
+        // AppKit only allows one sheet per window; end any foreign sheet first.
+        if let attached = host.attachedSheet {
+            host.endSheet(attached)
+        }
+        let sheet = LanguageSheetController()
+        languageSheet = sheet
+        sheet.onChanged = { [weak self] in
+            self?.reloadLocalization()
+        }
+        sheet.onDismiss = { [weak self] in
+            if self?.languageSheet === sheet {
+                self?.languageSheet = nil
+            }
+        }
+        sheet.present(over: host)
     }
 
     func requestQuit() {
@@ -332,24 +385,26 @@ final class AppCoordinator {
             store.dispatch(.runtime(snapshot))
         }
         window.render()
-        let label = mode == .a ? "域名转发" : "本地服务转发"
+        let label = mode == .a ? L10n.text("mode.a.short") : L10n.text("mode.b.short")
         switch outcome {
         case let .failed(code, _, _, message) where !code.isEmpty && code != "busy":
             let detail = modes.lastError(for: mode)
             let text = PhaseText.error(code: detail?.code ?? code, message: detail?.message.isEmpty == false ? detail!.message : message)
-            store.dispatch(.notice("\(label)未能\(enabled ? "启动" : "停止")：\(text)"))
+            let key = enabled ? "mode.start_failed" : "mode.stop_failed"
+            store.dispatch(.notice(L10n.format(key, label, text)))
             announcer.announce(text)
             showMainWindow()
             window.show(page: .rules)
         case let .conflict(code, _, _, message):
             let detail = modes.lastError(for: mode)
             let text = PhaseText.error(code: detail?.code ?? code, message: detail?.message.isEmpty == false ? detail!.message : message)
-            store.dispatch(.notice("\(label)未能\(enabled ? "启动" : "停止")：\(text)"))
+            let key = enabled ? "mode.start_failed" : "mode.stop_failed"
+            store.dispatch(.notice(L10n.format(key, label, text)))
             announcer.announce(text)
             showMainWindow()
             window.show(page: .rules)
         case .pendingConfirmation:
-            store.dispatch(.notice("\(label)结果待确认，请稍后重试"))
+            store.dispatch(.notice(L10n.format("mode.pending_confirm", label)))
             showMainWindow()
         default:
             break

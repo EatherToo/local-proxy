@@ -120,6 +120,8 @@ public class ProxyPortAndTrayTests
     [Fact]
     public void TrayMenuModelIncludesWindowShellProxyModesAndQuit()
     {
+        LocalProxy.Services.I18nCatalog.Shared.Bootstrap();
+        LocalProxy.Services.I18nCatalog.Shared.SetLocale("zh-CN");
         var items = TrayMenuModel.Build(
             phaseA: RuntimePhase.Running,
             phaseB: RuntimePhase.Stopped,

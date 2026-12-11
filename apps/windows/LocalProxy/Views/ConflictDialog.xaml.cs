@@ -18,8 +18,13 @@ public sealed partial class ConflictDialog : ContentDialog
 
     public async Task<ConflictAction> ShowAsync(ulong baseRevision, string local, string remote)
     {
-        LocalText.Text = "本地草稿\n" + local;
-        RemoteText.Text = $"已保存版本  revision {baseRevision}\n" + remote;
+        var i18n = Services.I18nCatalog.Shared;
+        Title = i18n.T("conflict.title");
+        PrimaryButtonText = i18n.T("conflict.load_remote");
+        SecondaryButtonText = i18n.T("conflict.keep_local");
+        CloseButtonText = i18n.T("cancel");
+        LocalText.Text = i18n.T("conflict.local") + "\n" + local;
+        RemoteText.Text = i18n.T("conflict.remote") + $"  revision {baseRevision}\n" + remote;
         var result = await ((ContentDialog)this).ShowAsync();
         return result switch
         {

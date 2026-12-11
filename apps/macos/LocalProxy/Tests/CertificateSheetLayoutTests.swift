@@ -6,6 +6,8 @@ import XCTest
 final class CertificateSheetLayoutTests: XCTestCase {
     func testSheetShowsStatusBadgeFingerprintCopyAndPrimaryInstall() throws {
         _ = NSApplication.shared
+        _ = I18nCatalog.shared.bootstrap()
+        _ = I18nCatalog.shared.setLocale("zh-CN")
         let model = CertificateViewModel()
         model.apply(status: CertificateStatus(
             state: "untrusted",

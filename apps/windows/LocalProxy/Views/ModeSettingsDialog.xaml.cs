@@ -17,8 +17,14 @@ public sealed partial class ModeSettingsDialog : ContentDialog
     public async Task ShowAsync(ProxyMode mode, bool focusPort = false)
     {
         _mode = mode;
-        Title = mode == ProxyMode.A ? "域名转发设置" : "本地服务转发设置";
-        PortTitle.Text = mode == ProxyMode.A ? "代理监听端口" : "本地监听端口";
+        Title = mode == ProxyMode.A
+            ? Services.I18nCatalog.Shared.T("mode.settings_a")
+            : Services.I18nCatalog.Shared.T("mode.settings_b");
+        var i18n = Services.I18nCatalog.Shared;
+        PortTitle.Text = mode == ProxyMode.A ? i18n.T("mode.proxy_port") : i18n.T("mode.port");
+        Cors.Content = i18n.T("mode.cors_long");
+        SystemProxy.Content = i18n.T("mode.system_proxy_long");
+        PrimaryButtonText = i18n.T("cert.done");
         SystemProxy.Visibility = mode == ProxyMode.A ? Visibility.Visible : Visibility.Collapsed;
         CertButton.Visibility = mode == ProxyMode.A ? Visibility.Visible : Visibility.Collapsed;
         Bind();
@@ -57,7 +63,7 @@ public sealed partial class ModeSettingsDialog : ContentDialog
         if (_mode == ProxyMode.A)
         {
             SystemProxy.IsChecked = rules.Draft.Candidate.ModeA.SystemProxyEnabled;
-            CertButton.Content = "根证书 · " + PhaseText.TrustTitle(App.Certificates.State);
+            CertButton.Content = Services.I18nCatalog.Shared.Format("mode.cert_button", PhaseText.TrustTitle(App.Certificates.State));
             var issue = rules.ProxyPortIssue;
             PortFeedback.Text = issue ?? "";
             PortFeedback.Visibility = string.IsNullOrEmpty(issue) ? Visibility.Collapsed : Visibility.Visible;

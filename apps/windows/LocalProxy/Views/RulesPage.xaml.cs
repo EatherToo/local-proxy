@@ -1,6 +1,7 @@
 using LocalProxy.Models;
 using LocalProxy.Services;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 
 namespace LocalProxy.Views;
@@ -15,6 +16,7 @@ public sealed partial class RulesPage : Page
     public RulesPage()
     {
         InitializeComponent();
+        ApplyLocalization();
         Editor.TextChanged += (_, _) => Edit(Editor);
         Diagnostics.DiagnosticInvoked += (_, item) => Reveal(item);
         App.Rules.PropertyChanged += (_, _) => Bind(App.Rules);
@@ -22,6 +24,27 @@ public sealed partial class RulesPage : Page
         App.Certificates.PropertyChanged += (_, _) => RenderRuntime();
         Bind(App.Rules);
         RenderRuntime();
+    }
+
+    public void ApplyLocalization()
+    {
+        var i18n = I18nCatalog.Shared;
+        TitleA.Text = i18n.T("mode.a.short");
+        TitleB.Text = i18n.T("mode.b.short");
+        SettingsA.Content = i18n.T("mode.settings");
+        SettingsB.Content = i18n.T("mode.settings");
+        AutomationProperties.SetName(IntentA, i18n.T("mode.a.switch_a11y"));
+        AutomationProperties.SetName(IntentB, i18n.T("mode.b.switch_a11y"));
+        GroupTitle.Text = i18n.T("group.title");
+        AutomationProperties.SetName(GroupList, i18n.T("group.title"));
+        AddGroupButton.Content = i18n.T("group.add");
+        RenameGroupButton.Content = i18n.T("group.rename");
+        DeleteGroupButton.Content = i18n.T("group.delete");
+        PreviewExpander.Header = i18n.T("preview.header");
+        LoginBox.Content = i18n.T("login.at_startup");
+        RestoreButton.Content = i18n.T("save.revert");
+        ApplyButton.Content = i18n.T("rules.apply");
+        AutomationProperties.SetHelpText(ApplyButton, i18n.T("rules.apply_tooltip"));
     }
 
     public void Bind(ViewModels.RulesViewModel rules)
@@ -202,12 +225,13 @@ public sealed partial class RulesPage : Page
         var group = App.Rules.SelectedGroup;
         if (group == null) return;
         var box = new TextBox { Text = group.Name };
+        var i18n = I18nCatalog.Shared;
         var dialog = new ContentDialog
         {
-            Title = "重命名规则组",
+            Title = i18n.T("group.rename_prompt"),
             Content = box,
-            PrimaryButtonText = "确定",
-            CloseButtonText = "取消",
+            PrimaryButtonText = i18n.T("confirm"),
+            CloseButtonText = i18n.T("cancel"),
             XamlRoot = XamlRoot,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
@@ -215,9 +239,9 @@ public sealed partial class RulesPage : Page
         {
             var fail = new ContentDialog
             {
-                Title = "无法重命名",
-                Content = "名称不能为空或与其他组重复。",
-                CloseButtonText = "关闭",
+                Title = i18n.T("group.rename_fail"),
+                Content = i18n.T("group.rename_fail_body"),
+                CloseButtonText = i18n.T("close"),
                 XamlRoot = XamlRoot,
             };
             await fail.ShowAsync();
@@ -228,12 +252,13 @@ public sealed partial class RulesPage : Page
     {
         var group = App.Rules.SelectedGroup;
         if (group == null || App.Rules.Draft.Candidate.RuleGroups.Count <= 1) return;
+        var i18n = I18nCatalog.Shared;
         var dialog = new ContentDialog
         {
-            Title = $"删除规则组「{group.Name}」？",
-            Content = "删除后需点击「应用」才会写入配置。至少保留一组。",
-            PrimaryButtonText = "删除",
-            CloseButtonText = "取消",
+            Title = i18n.Format("group.delete_confirm_title", group.Name),
+            Content = i18n.T("group.delete_body"),
+            PrimaryButtonText = i18n.T("delete"),
+            CloseButtonText = i18n.T("cancel"),
             XamlRoot = XamlRoot,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;

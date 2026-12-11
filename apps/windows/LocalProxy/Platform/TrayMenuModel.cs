@@ -1,4 +1,5 @@
 using LocalProxy.Models;
+using LocalProxy.Services;
 
 namespace LocalProxy.Platform;
 
@@ -26,18 +27,19 @@ public static class TrayMenuModel
         ushort? shellPort,
         bool systemProxyBusy)
     {
+        var i18n = I18nCatalog.Shared;
         var proxyOn = proxy == SystemProxyState.On;
-        var proxyTitle = proxyOn ? "关闭系统代理" : "开启系统代理";
+        var proxyTitle = proxyOn ? i18n.T("tray.proxy_on") : i18n.T("tray.proxy_off");
         return new[]
         {
-            new TrayMenuItem(IdOpen, "显示窗口"),
-            new TrayMenuItem(IdCopyShell, "复制 Shell 代理命令", Enabled: shellPort != null),
+            new TrayMenuItem(IdOpen, i18n.T("tray.show_window")),
+            new TrayMenuItem(IdCopyShell, i18n.T("tray.copy_shell"), Enabled: shellPort != null),
             new TrayMenuItem(IdSystemProxy, proxyTitle, Enabled: !systemProxyBusy, Checked: proxyOn),
             new TrayMenuItem("", "", Separator: true),
-            new TrayMenuItem(IdModeA, "域名转发（A） · " + PhaseText.Title(phaseA, proxy)),
-            new TrayMenuItem(IdModeB, "本地服务转发（B） · " + PhaseText.Title(phaseB)),
+            new TrayMenuItem(IdModeA, i18n.Format("tray.mode_a", PhaseText.Title(phaseA, proxy))),
+            new TrayMenuItem(IdModeB, i18n.Format("tray.mode_b", PhaseText.Title(phaseB))),
             new TrayMenuItem("", "", Separator: true),
-            new TrayMenuItem(IdQuit, "退出"),
+            new TrayMenuItem(IdQuit, i18n.T("menu.quit")),
         };
     }
 }

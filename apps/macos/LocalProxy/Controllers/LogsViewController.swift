@@ -4,7 +4,9 @@ import AppKit
 final class LogsViewController: NSViewController {
     private let logs: LogsViewModel
     private let textView = NSTextView()
-    private let clearButton = NSButton(title: "清空", target: nil, action: nil)
+    private let clearButton = NSButton(title: L10n.text("logs.clear"), target: nil, action: nil)
+    private var pageHeading: WorkspaceHeading!
+    private var eventsTitle: NSTextField!
 
     init(logs: LogsViewModel) {
         self.logs = logs
@@ -20,11 +22,13 @@ final class LogsViewController: NSViewController {
         view.identifier = NSUserInterfaceItemIdentifier("LogsPage")
 
         let card = LPCardView()
-        let heading = WorkspaceHeading("连接日志", subtitle: "按时间查看内核事件与错误信息。")
+        let heading = WorkspaceHeading(L10n.text("logs.title"), subtitle: L10n.text("logs.heading_subtitle"))
         heading.translatesAutoresizingMaskIntoConstraints = false
+        pageHeading = heading
         view.addSubview(heading)
-        let title = NSTextField(labelWithString: "事件记录")
+        let title = NSTextField(labelWithString: L10n.text("logs.events"))
         title.font = LPTheme.cardTitle
+        eventsTitle = title
         let spacer = NSView()
         clearButton.bezelStyle = .rounded
         clearButton.controlSize = .regular
@@ -32,7 +36,7 @@ final class LogsViewController: NSViewController {
         clearButton.imagePosition = .imageLeading
         clearButton.target = self
         clearButton.action = #selector(clearRequested)
-        clearButton.setAccessibilityLabel("清空")
+        clearButton.setAccessibilityLabel(L10n.text("logs.clear"))
         let head = NSStackView(views: [title, spacer, clearButton])
         head.orientation = .horizontal
 
@@ -84,6 +88,14 @@ final class LogsViewController: NSViewController {
         render()
     }
 
+    func applyLocalization() {
+        pageHeading?.setTexts(title: L10n.text("logs.title"), subtitle: L10n.text("logs.heading_subtitle"))
+        eventsTitle?.stringValue = L10n.text("logs.events")
+        clearButton.title = L10n.text("logs.clear")
+        clearButton.setAccessibilityLabel(L10n.text("logs.clear"))
+        render()
+    }
+
     func render() {
         let attr = NSMutableAttributedString()
         for item in logs.records {
@@ -101,7 +113,7 @@ final class LogsViewController: NSViewController {
             ]))
         }
         if logs.records.isEmpty {
-            attr.append(NSAttributedString(string: "暂无日志，新的内核事件会显示在这里。\n", attributes: [
+            attr.append(NSAttributedString(string: L10n.text("logs.empty"), attributes: [
                 .font: LPTheme.monoSmall,
                 .foregroundColor: LPTheme.logText,
             ]))

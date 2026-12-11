@@ -30,15 +30,40 @@ public sealed class RulesViewModel : Observable
     public bool CanRestore => Draft.Dirty && !IsApplying && _unconfirmed == null && ConflictRemote == null;
     public bool CanApply => IsReady && !IsApplying && ((_unconfirmed != null || ConflictRemote != null) ||
         (Draft.Dirty && ParsePort(out var local) && ParseProxyPort(out var proxy) && local != proxy));
-    public string? PortIssue => !IsReady ? null : !ParsePort(out var port) ? "本地端口必须是 1024–65535 的整数。" :
-        ParseProxyPort(out var proxy) && port == proxy ? "A/B 端口不能相同。" :
-        _occupiedPort == port ? $"端口 {port} 已被占用（port_in_use）。草稿已保留，可修改端口或释放后重试。" : null;
-    public string? ProxyPortIssue => !IsReady ? null : !ParseProxyPort(out var port) ? "代理端口必须是 1024–65535 的整数。" :
-        ParsePort(out var local) && port == local ? "A/B 端口不能相同。" :
-        _occupiedProxyPort == port ? $"端口 {port} 已被占用（port_in_use）。草稿已保留，可修改端口或释放后重试。" : null;
-    public string Status => !IsReady ? "等待读取已保存配置" : IsApplying ? "正在应用…" :
-        _unconfirmed != null ? "结果待确认，点击应用重试原请求" : ConflictRemote != null ? "配置冲突，点击应用处理" :
-        ProxyPortIssue ?? PortIssue ?? _notice ?? (Draft.Dirty ? "有未应用的修改" : "已应用");
+    public string? PortIssue
+    {
+        get
+        {
+            if (!IsReady) return null;
+            var i18n = Services.I18nCatalog.Shared;
+            if (!ParsePort(out var port)) return i18n.T("rules.port_issue_local");
+            if (ParseProxyPort(out var proxy) && port == proxy) return i18n.T("rules.port_same");
+            return _occupiedPort == port ? i18n.Format("rules.port_occupied_detail", port) : null;
+        }
+    }
+    public string? ProxyPortIssue
+    {
+        get
+        {
+            if (!IsReady) return null;
+            var i18n = Services.I18nCatalog.Shared;
+            if (!ParseProxyPort(out var port)) return i18n.T("rules.port_issue_proxy");
+            if (ParsePort(out var local) && port == local) return i18n.T("rules.port_same");
+            return _occupiedProxyPort == port ? i18n.Format("rules.port_occupied_detail", port) : null;
+        }
+    }
+    public string Status
+    {
+        get
+        {
+            var i18n = Services.I18nCatalog.Shared;
+            if (!IsReady) return i18n.T("rules.waiting_config");
+            if (IsApplying) return i18n.T("rules.applying");
+            if (_unconfirmed != null) return i18n.T("rules.unconfirmed");
+            if (ConflictRemote != null) return i18n.T("rules.conflict_status");
+            return ProxyPortIssue ?? PortIssue ?? _notice ?? (Draft.Dirty ? i18n.T("rules.has_edits") : i18n.T("save.applied"));
+        }
+    }
 
     public void Initialize(ConfigV2 saved, RuleConfigService service)
     {
@@ -303,7 +328,7 @@ public sealed class RulesViewModel : Observable
                 }
                 if (!validation.Valid)
                 {
-                    _notice = "规则有错误，未应用";
+                    _notice = Services.I18nCatalog.Shared.T("rules.invalid_not_applied");
                     return;
                 }
                 command = new Command(CommandKind.ApplyConfig, validation.ContentHash, candidate.Revision,
@@ -330,15 +355,15 @@ public sealed class RulesViewModel : Observable
                     _occupiedPort = submitted.ModeB.LocalPort;
                 if (_baseline == null || submitted.ModeA.ProxyPort != _baseline.ModeA.ProxyPort)
                     _occupiedProxyPort = submitted.ModeA.ProxyPort;
-                _notice = "端口已被占用（port_in_use），配置未应用";
+                _notice = Services.I18nCatalog.Shared.T("rules.port_occupied");
             }
             else
-                _notice = "未应用：" + outcome.Code;
+                _notice = Services.I18nCatalog.Shared.Format("rules.apply_failed_code", outcome.Code ?? "");
         }
-        catch (ControlFailure e) { _notice = "应用未完成：" + e.Code; }
-        catch (HttpRequestException) { _notice = "连接失败，草稿已保留"; }
-        catch (System.Text.Json.JsonException) { _notice = "内核响应无效，草稿已保留"; }
-        catch (OperationCanceledException) { _notice = "操作中断，草稿已保留"; }
+        catch (ControlFailure e) { _notice = Services.I18nCatalog.Shared.Format("rules.apply_incomplete", e.Code); }
+        catch (HttpRequestException) { _notice = Services.I18nCatalog.Shared.T("rules.connect_failed"); }
+        catch (System.Text.Json.JsonException) { _notice = Services.I18nCatalog.Shared.T("rules.bad_response"); }
+        catch (OperationCanceledException) { _notice = Services.I18nCatalog.Shared.T("rules.cancelled"); }
         finally
         {
             IsApplying = false;

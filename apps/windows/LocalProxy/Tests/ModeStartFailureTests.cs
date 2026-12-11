@@ -10,6 +10,8 @@ public class ModeStartFailureTests
     [Fact]
     public void PhaseTextPrefersConcreteServerMessage()
     {
+        _ = I18nCatalog.Shared.Bootstrap();
+        _ = I18nCatalog.Shared.SetLocale("zh-CN");
         Assert.Equal(
             "端口 10086 已被占用，请更换端口或关闭占用进程后重试",
             PhaseText.Error("port_in_use", "端口 10086 已被占用，请更换端口或关闭占用进程后重试"));
