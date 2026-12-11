@@ -6,7 +6,7 @@ import Foundation
 let size = 1024
 let outPath = CommandLine.arguments.count > 1
     ? CommandLine.arguments[1]
-    : "/Users/Eather/Codes/demos/local-proxy/packaging/macos/AppIcon-1024.png"
+    : "/Users/Eather/Codes/demos/flash-proxy/packaging/macos/AppIcon-1024.png"
 
 guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) else { fatalError("colorspace") }
 let bytesPerRow = size * 4

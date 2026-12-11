@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"localproxy.app/localproxy/internal/cert"
-	"localproxy.app/localproxy/internal/localin"
-	"localproxy.app/localproxy/internal/sysproxy"
+	"flashproxy.app/flashproxy/internal/cert"
+	"flashproxy.app/flashproxy/internal/localin"
+	"flashproxy.app/flashproxy/internal/sysproxy"
 )
 
 func freePort(t *testing.T) uint16 {

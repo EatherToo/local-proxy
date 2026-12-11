@@ -4,7 +4,7 @@ import (
 	"sync"
 	"testing"
 
-	"localproxy.app/localproxy/internal/config"
+	"flashproxy.app/flashproxy/internal/config"
 )
 
 func sampleSnapshot(t *testing.T) *RuntimeSnapshot {

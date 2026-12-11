@@ -1,8 +1,8 @@
 package control
 
 import (
-	"localproxy.app/localproxy/internal/config"
-	"localproxy.app/localproxy/internal/router"
+	"flashproxy.app/flashproxy/internal/config"
+	"flashproxy.app/flashproxy/internal/router"
 )
 
 type Envelope struct {

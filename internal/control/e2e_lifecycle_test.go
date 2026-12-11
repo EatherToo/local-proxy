@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"localproxy.app/localproxy/internal/app"
-	"localproxy.app/localproxy/internal/config"
+	"flashproxy.app/flashproxy/internal/app"
+	"flashproxy.app/flashproxy/internal/config"
 )
 
 func TestE2EModeLifecycleAndWireShapes(t *testing.T) {

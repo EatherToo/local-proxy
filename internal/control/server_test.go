@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"localproxy.app/localproxy/internal/app"
+	"flashproxy.app/flashproxy/internal/app"
 )
 
 func startTestServer(t *testing.T) (*Server, *app.Coordinator) {

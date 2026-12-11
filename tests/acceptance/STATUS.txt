@@ -1,4 +1,4 @@
-LocalProxy acceptance gate (技术方案/12 R01–R17)
+FlashProxy acceptance gate (技术方案/12 R01–R17)
 Updated during implementation. Windows real-device items are skipped this phase.
 
 R01 modes A/B independent     PASS  (unit+integration mode B; mode A unit via proxyhttp/cert)
@@ -20,5 +20,5 @@ R16 native AppKit/WinUI       CODE  (apps/*); Win 1809 device SKIPPED
 R17 packaging/signing         SKELETON  (packaging/*); notarization/signing SKIPPED
 
 Automated: go test ./...
-macOS UI: cd apps/macos/LocalProxy && swift test
+macOS UI: cd apps/macos/FlashProxy && swift test
 Windows UI unit: see apps/windows/BUILD_NOTES.txt

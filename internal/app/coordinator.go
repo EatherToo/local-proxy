@@ -9,16 +9,16 @@ import (
 	"sync"
 	"time"
 
-	"localproxy.app/localproxy/internal/cert"
-	"localproxy.app/localproxy/internal/config"
-	"localproxy.app/localproxy/internal/forward"
-	"localproxy.app/localproxy/internal/localin"
-	"localproxy.app/localproxy/internal/logx"
-	"localproxy.app/localproxy/internal/platform"
-	"localproxy.app/localproxy/internal/proxyhttp"
-	"localproxy.app/localproxy/internal/recovery"
-	"localproxy.app/localproxy/internal/router"
-	"localproxy.app/localproxy/internal/sysproxy"
+	"flashproxy.app/flashproxy/internal/cert"
+	"flashproxy.app/flashproxy/internal/config"
+	"flashproxy.app/flashproxy/internal/forward"
+	"flashproxy.app/flashproxy/internal/localin"
+	"flashproxy.app/flashproxy/internal/logx"
+	"flashproxy.app/flashproxy/internal/platform"
+	"flashproxy.app/flashproxy/internal/proxyhttp"
+	"flashproxy.app/flashproxy/internal/recovery"
+	"flashproxy.app/flashproxy/internal/router"
+	"flashproxy.app/flashproxy/internal/sysproxy"
 )
 
 type Phase string

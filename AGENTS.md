@@ -1,22 +1,22 @@
 # Flash Proxy — Agent 指南
 
-本地 HTTP/HTTPS 转发代理（产品显示名 **Flash Proxy**；工程/数据目录等技术标识仍为 `LocalProxy`）：Go 内核 + macOS AppKit / Windows WinUI 3 原生 UI。 
+本地 HTTP/HTTPS 转发代理（产品显示名 **Flash Proxy**；工程/数据目录等技术标识为 `FlashProxy`）：Go 内核 + macOS AppKit / Windows WinUI 3 原生 UI。 
 权威设计：`技术方案/`（冲突以 `00` 第 4 节为准；控制契约以 `07` 为准；配置以 `01` 为准）。
 
 ## 1. 产品与运行模型
 
 | 进程 | 二进制/工程 | 职责 |
 |---|---|---|
-| 内核 | `cmd/localproxyd` | 控制面 + 模式 A/B 数据面 + 协调器 |
+| 内核 | `cmd/flashproxyd` | 控制面 + 模式 A/B 数据面 + 协调器 |
 | UI | `apps/macos` / `apps/windows` | 可反复开关；关窗≠退出 |
-| 恢复守护 | `cmd/localproxy-recovery` | A 接管系统代理时独立存活，强杀后恢复 |
+| 恢复守护 | `cmd/flashproxy-recovery` | A 接管系统代理时独立存活，强杀后恢复 |
 
 三类监听均 `tcp4 127.0.0.1`：控制面 `:0`、A 代理 `:0`、B 固定端口（默认 `10087`）。动态端口以实际 bind 结果上报 UI。
 
-数据目录名 `LocalProxy`，bundle id `com.localproxy.app`。  
-macOS：`~/Library/Application Support/LocalProxy/`，日志 `~/Library/Logs/LocalProxy/`。  
-Windows：`%LOCALAPPDATA%\LocalProxy\`（不用 Roaming）。  
-UI 语言：仓库 `i18n/{zh-CN,en}.json` 内置；用户包 `…/LocalProxy/i18n/packs/`；偏好 `prefs.json` 的 `ui_locale`（首次跟系统语言）。
+数据目录名 `FlashProxy`，bundle id `com.flashproxy.app`。  
+macOS：`~/Library/Application Support/FlashProxy/`，日志 `~/Library/Logs/FlashProxy/`。  
+Windows：`%LOCALAPPDATA%\FlashProxy\`（不用 Roaming）。  
+UI 语言：仓库 `i18n/{zh-CN,en}.json` 内置；用户包 `…/FlashProxy/i18n/packs/`；偏好 `prefs.json` 的 `ui_locale`（首次跟系统语言）。
 
 ## 2. 技术规范
 
@@ -24,7 +24,7 @@ UI 语言：仓库 `i18n/{zh-CN,en}.json` 内置；用户包 `…/LocalProxy/i18
 
 | 层 | 技术 | 约束 |
 |---|---|---|
-| 内核 | Go ≥ 1.22（需 `ReverseProxy.Rewrite`、`ResponseController`） | module：`localproxy.app/localproxy` |
+| 内核 | Go ≥ 1.22（需 `ReverseProxy.Rewrite`、`ResponseController`） | module：`flashproxy.app/flashproxy` |
 | Go 依赖 | 标准库 + `fsnotify` + `golang.org/x/net/idna` + 必要平台绑定 | 新增依赖须许可审查并锁定版本 |
 | macOS UI | Swift + AppKit，最低 macOS 12 | **禁止** WKWebView / HTML 壳 |
 | Windows UI | C# + WinUI 3 + XAML，最低 10.0.17763 | **禁止** WebView2；本阶段真机实测跳过 |
@@ -100,8 +100,8 @@ App Store / MSIX / 自动更新、匹配流量 WebSocket、TUN、上游代理、
 ```text
 AGENTS.md
 技术方案/                      # 设计权威，实现不得与之漂移（先改文档再改代码）
-cmd/localproxyd/main.go
-cmd/localproxy-recovery/main.go
+cmd/flashproxyd/main.go
+cmd/flashproxy-recovery/main.go
 internal/<module>/             # 见 3.2；禁止跨包循环依赖
 api/control-v1.openapi.yaml
 api/events-v1.schema.json
@@ -110,8 +110,8 @@ tests/fixtures/upstream/       # 可控上游
 tests/fixtures/frontend/       # 独立 origin 前端页
 tests/contracts/               # 双端共用契约样例
 tests/platform/{macos,windows}/
-apps/macos/LocalProxy/         # 见 3.3
-apps/windows/LocalProxy/       # 见 3.4
+apps/macos/FlashProxy/         # 见 3.3
+apps/windows/FlashProxy/       # 见 3.4
 packaging/{macos,windows}/
 scripts/
 ```
@@ -137,7 +137,7 @@ scripts/
 
 平台文件后缀：`*_darwin.go` / `*_windows.go`；共享接口放无后缀文件。测试：`*_test.go` 与包同目录；集成测试放 `tests/integration`。
 
-### 3.3 macOS UI（相对 `apps/macos/LocalProxy/`）
+### 3.3 macOS UI（相对 `apps/macos/FlashProxy/`）
 
 ```text
 App/           # 启动、单实例、主窗口
@@ -153,7 +153,7 @@ Tests/  UITests/
 
 不得新增 WebView 容器；平台授权/进程管理放 `Services/` 或 `Platform/`，不写进 ViewController 业务杂糅。
 
-### 3.4 Windows UI（相对 `apps/windows/LocalProxy/`）
+### 3.4 Windows UI（相对 `apps/windows/FlashProxy/`）
 
 ```text
 Views/         # XAML 页面与 Dialog（成对 .xaml / .xaml.cs）
@@ -164,7 +164,7 @@ Controls/      # RuleEditor 等
 Platform/      # 托盘、单实例、DPI、剪贴板
 Resources/Strings/
 Tests/  UITests/
-LocalProxy.csproj
+FlashProxy.csproj
 ```
 
 XAML 视图只做绑定与交互转发；业务与协议在 ViewModel/Services。
@@ -243,8 +243,8 @@ Go 结构体字段大驼峰 + `json:"snake_case"`；**控制 DTO 与内部模型
 
 ### 4.6 Git / 产物命名
 
-- 二进制：`localproxyd`, `localproxy-recovery`（无空格、小写）。
-- 包名/安装目录：`LocalProxy`。
+- 二进制：`flashproxyd`, `flashproxy-recovery`（无空格、小写）。
+- 包名/安装目录：`FlashProxy`。
 - 契约文件：`control-v1.openapi.yaml`, `events-v1.schema.json`（含版本后缀）。
 - 测试夹具域名使用 `.test` 或本地 mock，避免真实密钥入库。
 

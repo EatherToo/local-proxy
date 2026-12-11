@@ -92,7 +92,7 @@ func (d *DarwinTrust) Install(ctx context.Context, expectedFingerprint string) e
 	if expectedFingerprint != "" && !strings.EqualFold(expectedFingerprint, fp) {
 		return fmt.Errorf("certificate_changed")
 	}
-	tmp, err := os.CreateTemp("", "localproxy-ca-*.crt")
+	tmp, err := os.CreateTemp("", "flashproxy-ca-*.crt")
 	if err != nil {
 		return err
 	}
@@ -165,5 +165,5 @@ func trustSettingsCover(out, fp string) bool {
 	}
 	return strings.Contains(strings.ToUpper(out), strings.ToUpper(fp)) ||
 		strings.Contains(out, "Flash Proxy Local Root") ||
-		strings.Contains(out, "LocalProxy Local Root") // legacy installs
+		strings.Contains(out, "LocalProxy Local Root") // pre-rename installs
 }

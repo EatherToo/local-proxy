@@ -6,8 +6,8 @@
 
 ## 1. 工程与最低系统硬门禁
 
-- 计划工程根为 `apps/windows/LocalProxy/`，下列路径均相对该目录；发布形态与11章统一。
-- `LocalProxy.csproj` 明确TargetFramework、TargetPlatformVersion、TargetPlatformMinVersion和依赖包锁。
+- 计划工程根为 `apps/windows/FlashProxy/`，下列路径均相对该目录；发布形态与11章统一。
+- `FlashProxy.csproj` 明确TargetFramework、TargetPlatformVersion、TargetPlatformMinVersion和依赖包锁。
 - 最低OS设为10.0.17763.0；较新编译SDK仅提供编译API集合，不证明17763可运行。
 - 选择实现时仍受支持的 .NET LTS 与 WinUI 3/Windows App SDK 稳定版本组合，要求官方支持目标系统；具体组合在 M0 锁定。不能因为旧版本曾是 LTS 就采用已结束支持的 runtime。
 - 实施首个里程碑必须锁定.NET完整版本、Windows App SDK完整包版本、Windows SDK和VS/MSBuild版本。
@@ -61,7 +61,7 @@
 | `Platform/ClipboardService.cs` | 复制结果和脱敏行、失败反馈 | CopyTextAsync(string) |
 | `Services/I18nCatalog.cs` | 加载内置/导入 JSON 语言包、系统语言、`prefs.ui_locale` | `Bootstrap()`；`T(key)`；`ImportPack`；`SetLocale` |
 | `Resources/i18n/zh-CN.json` / `en.json` | 内置语言包（与 macOS / 仓库 `i18n/` 同键） | 不把错误码当文案；优先服务端 message |
-| 语言设置 | Dialog：切换 / 导入语言包 | 包目录 `%LOCALAPPDATA%\LocalProxy\i18n\packs\` |
+| 语言设置 | Dialog：切换 / 导入语言包 | 包目录 `%LOCALAPPDATA%\FlashProxy\i18n\packs\` |
 
 - 文件接口为客户端内部设计，不新增API字段；XAML声明布局，code-behind只处理焦点/布局等视图职责。
 - Service不访问XAML控件；ViewModel不调用Shell_NotifyIcon或直接读写注册表。

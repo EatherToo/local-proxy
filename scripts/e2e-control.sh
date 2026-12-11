@@ -4,14 +4,14 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export PATH="/opt/homebrew/bin:$PATH"
 
-BIN="${LOCALPROXYD_BIN:-$ROOT/dist/LocalProxy.app/Contents/MacOS/localproxyd}"
+BIN="${FLASHPROXYD_BIN:-$ROOT/dist/FlashProxy.app/Contents/MacOS/flashproxyd}"
 if [[ ! -x "$BIN" ]]; then
-  echo "building localproxyd..."
-  (cd "$ROOT" && go build -o /tmp/localproxyd ./cmd/localproxyd)
-  BIN=/tmp/localproxyd
+  echo "building flashproxyd..."
+  (cd "$ROOT" && go build -o /tmp/flashproxyd ./cmd/flashproxyd)
+  BIN=/tmp/flashproxyd
 fi
 
-DATA="$(mktemp -d /tmp/localproxy-e2e.XXXXXX)"
+DATA="$(mktemp -d /tmp/flashproxy-e2e.XXXXXX)"
 cleanup() {
   if [[ -n "${KPID:-}" ]]; then kill "$KPID" 2>/dev/null || true; wait "$KPID" 2>/dev/null || true; fi
   rm -rf "$DATA"

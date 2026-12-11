@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="FlashProxy.Controls.RulePreview"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Spacing="4">
+        <TextBlock x:Name="Caption" Text="预览"/>
+        <TextBox x:Name="PathBox" Header="路径" Text="/"/>
+        <TextBox x:Name="QueryBox" Header="查询"/>
+        <Button Content="生成 URL" Click="Compose_Click"/>
+        <ListView x:Name="List" MaxHeight="180" SelectionChanged="List_SelectionChanged">
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding EntryUrl}"/>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </StackPanel>
+</UserControl>

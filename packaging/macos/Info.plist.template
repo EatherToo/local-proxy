@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleIdentifier</key>
-  <string>com.localproxy.app</string>
+  <string>com.flashproxy.app</string>
   <key>CFBundleName</key>
-  <string>LocalProxy</string>
+  <string>FlashProxy</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>LSMinimumSystemVersion</key>

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://localproxy.app/schemas/events-v1.json",
-  "title": "LocalProxyEvent",
+  "$id": "https://flashproxy.app/schemas/events-v1.json",
+  "title": "FlashProxyEvent",
   "type": "object",
   "required": ["id", "instance_id", "type", "time", "config_revision", "data"],
   "properties": {

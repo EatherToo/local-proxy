@@ -4,7 +4,7 @@ dist/
 .DS_Store
 .idea/
 .vscode/
-apps/macos/LocalProxy/.build/
+apps/macos/FlashProxy/.build/
 **/bin/
 **/obj/
 *.user

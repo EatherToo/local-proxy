@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="FlashProxy.Views.RulesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:FlashProxy.Controls">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid x:Name="ModeToolbar" Padding="16,12,16,8" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Padding="10,6" CornerRadius="8"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="TitleA" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="BadgeA" Grid.Column="1" VerticalAlignment="Center" Opacity="0.8"/>
+                    <TextBlock x:Name="FaultA" Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                               TextTrimming="CharacterEllipsis"/>
+                    <Button x:Name="SettingsA" Grid.Column="3" Click="SettingsA_Click" Padding="8,2"/>
+                    <ToggleSwitch x:Name="IntentA" Grid.Column="4" OnContent="" OffContent="" MinWidth="0"
+                                  Toggled="IntentA_Toggled"/>
+                </Grid>
+            </Border>
+            <Border Grid.Column="1" Padding="10,6" CornerRadius="8"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="TitleB" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="BadgeB" Grid.Column="1" VerticalAlignment="Center" Opacity="0.8"/>
+                    <TextBlock x:Name="FaultB" Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                               TextTrimming="CharacterEllipsis"/>
+                    <Button x:Name="SettingsB" Grid.Column="3" Click="SettingsB_Click" Padding="8,2"/>
+                    <ToggleSwitch x:Name="IntentB" Grid.Column="4" OnContent="" OffContent="" MinWidth="0"
+                                  Toggled="IntentB_Toggled"/>
+                </Grid>
+            </Border>
+        </Grid>
+        <Grid Grid.Row="1" Padding="16,0,16,8" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="140"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel x:Name="RuleGroupSidebar" Spacing="6">
+                <TextBlock x:Name="GroupTitle" FontWeight="SemiBold"/>
+                <ListView x:Name="GroupList" SelectionChanged="GroupList_SelectionChanged" MinHeight="200"/>
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Button x:Name="AddGroupButton" Click="AddGroup_Click" Padding="8,2"/>
+                    <Button x:Name="RenameGroupButton" Click="RenameGroup_Click" Padding="8,2"/>
+                    <Button x:Name="DeleteGroupButton" Click="DeleteGroup_Click" Padding="8,2"/>
+                </StackPanel>
+            </StackPanel>
+            <Grid Grid.Column="1" RowSpacing="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <controls:RuleEditor x:Name="Editor" MinHeight="280"/>
+                <controls:DiagnosticList x:Name="Diagnostics" Grid.Row="1"/>
+                <Expander x:Name="PreviewExpander" Grid.Row="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                    <controls:RulePreview x:Name="Preview"/>
+                </Expander>
+                <CheckBox x:Name="LoginBox" Grid.Row="3" Checked="Login_Changed" Unchecked="Login_Changed"/>
+            </Grid>
+        </Grid>
+        <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" Padding="16,12">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="SaveStatus" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                <Button x:Name="RestoreButton" Grid.Column="1" Click="Restore_Click" IsEnabled="False"/>
+                <Button x:Name="ApplyButton" Grid.Column="2" Click="Apply_Click" IsEnabled="False"
+                        Style="{ThemeResource AccentButtonStyle}"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Page>

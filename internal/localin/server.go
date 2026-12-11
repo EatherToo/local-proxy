@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"localproxy.app/localproxy/internal/forward"
-	"localproxy.app/localproxy/internal/router"
+	"flashproxy.app/flashproxy/internal/forward"
+	"flashproxy.app/flashproxy/internal/router"
 )
 
 type Server struct {

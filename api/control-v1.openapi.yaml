@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: LocalProxy Control API
+  title: FlashProxy Control API
   version: "1"
 servers:
   - url: http://127.0.0.1:{port}/v1

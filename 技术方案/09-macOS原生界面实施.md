@@ -6,7 +6,7 @@
 
 ## 1. 工程与兼容基线
 
-- 计划工程根为 `apps/macos/LocalProxy/`，下文路径均相对该目录。
+- 计划工程根为 `apps/macos/FlashProxy/`，下文路径均相对该目录。
 - 使用程序式 Auto Layout 构建主窗口；必要资源放 Asset Catalog 和本地化字符串目录。
 - macOS 12 为运行最低版本；Swift编译器、Xcode、macOS SDK准确版本在实现时锁定到构建清单。
 - 发布以最低系统实际启动、授权和恢复测试为门禁，不能把 SDK 编译成功当作兼容证明。
@@ -58,7 +58,7 @@
 | `Platform/AccessibilityAnnouncer.swift` | 节流状态播报和焦点恢复 | announce(ResultNotice); restoreFocus() |
 | `Services/I18nCatalog.swift` | 加载内置/导入 JSON 语言包、解析系统语言、读写 `prefs.ui_locale` | `bootstrap()`；`t(key)`；`importPack`；`setLocale` |
 | `Resources/i18n/zh-CN.json` / `en.json` | 内置语言包（由仓库 `i18n/` 同步） | 点分键；与 Windows 共用键表 |
-| 语言设置 | 应用菜单「语言…」Sheet | 切换内置/已导入；导入 `.json` 到 `Application Support/LocalProxy/i18n/packs/` |
+| 语言设置 | 应用菜单「语言…」Sheet | 切换内置/已导入；导入 `.json` 到 `Application Support/FlashProxy/i18n/packs/` |
 
 - 文件表中的方法是Swift内部边界，不改变07的HTTP字段与路径。
 - Controllers只发用户Action与渲染，不内联URLSession和系统命令；Services不依赖AppKit视图。

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="FlashProxy.Views.ModeSettingsDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="模式设置"
+    PrimaryButtonText="完成"
+    DefaultButton="Primary"
+    Style="{StaticResource DefaultContentDialogStyle}">
+    <StackPanel Spacing="14" MinWidth="360">
+        <StackPanel Spacing="6">
+            <TextBlock x:Name="PortTitle" Text="监听端口" FontWeight="SemiBold"/>
+            <Grid ColumnSpacing="6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="127.0.0.1 :" FontFamily="Consolas" FontSize="16" VerticalAlignment="Center"/>
+                <TextBox x:Name="PortBox" Grid.Column="1" MinWidth="100" FontFamily="Consolas" FontSize="16"
+                         InputScope="Number" TextChanged="Port_TextChanged" LostFocus="Port_LostFocus"
+                         AutomationProperties.Name="端口"/>
+            </Grid>
+            <TextBlock x:Name="PortFeedback" Visibility="Collapsed" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        </StackPanel>
+        <CheckBox x:Name="Cors" Content="添加跨域响应头（CORS）" Checked="Cors_Changed" Unchecked="Cors_Changed"/>
+        <CheckBox x:Name="SystemProxy" Content="接管系统代理" Visibility="Collapsed"
+                  Checked="SystemProxy_Changed" Unchecked="SystemProxy_Changed"/>
+        <Button x:Name="CertButton" Content="根证书" Visibility="Collapsed" Click="Cert_Click"/>
+    </StackPanel>
+</ContentDialog>

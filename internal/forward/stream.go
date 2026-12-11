@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"localproxy.app/localproxy/internal/router"
+	"flashproxy.app/flashproxy/internal/router"
 )
 
 type Proxy struct {

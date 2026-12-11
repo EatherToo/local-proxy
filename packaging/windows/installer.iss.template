@@ -1,22 +1,22 @@
 ; Inno Setup template — per-user install, non-MSIX (一期)
 #define MyAppName "Flash Proxy"
 #define MyAppVersion "0.1.0"
-#define MyAppId "com.localproxy.app"
+#define MyAppId "com.flashproxy.app"
 
 [Setup]
 AppId={#MyAppId}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-DefaultDirName={localappdata}\LocalProxy
+DefaultDirName={localappdata}\FlashProxy
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
-OutputBaseFilename=LocalProxySetup
+OutputBaseFilename=FlashProxySetup
 SetupIconFile=FlashProxy.ico
 
 [Files]
-Source: "localproxyd.exe"; DestDir: "{app}\bin"
-Source: "localproxy-recovery.exe"; DestDir: "{app}\bin"
-Source: "LocalProxy.exe"; DestDir: "{app}"
+Source: "flashproxyd.exe"; DestDir: "{app}\bin"
+Source: "flashproxy-recovery.exe"; DestDir: "{app}\bin"
+Source: "FlashProxy.exe"; DestDir: "{app}"
 
 [Icons]
-Name: "{userprograms}\Flash Proxy"; Filename: "{app}\LocalProxy.exe"
+Name: "{userprograms}\Flash Proxy"; Filename: "{app}\FlashProxy.exe"

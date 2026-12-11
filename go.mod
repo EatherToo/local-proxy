@@ -1,4 +1,4 @@
-module localproxy.app/localproxy
+module flashproxy.app/flashproxy
 
 go 1.27.4
 

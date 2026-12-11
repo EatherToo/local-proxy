@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"localproxy.app/localproxy/internal/app"
+	"flashproxy.app/flashproxy/internal/app"
 )
 
 func TestStartStoppedModeBWithOccupiedConfiguredPort(t *testing.T) {

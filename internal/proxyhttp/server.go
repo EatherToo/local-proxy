@@ -13,10 +13,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"localproxy.app/localproxy/internal/cert"
-	"localproxy.app/localproxy/internal/forward"
-	"localproxy.app/localproxy/internal/localin"
-	"localproxy.app/localproxy/internal/router"
+	"flashproxy.app/flashproxy/internal/cert"
+	"flashproxy.app/flashproxy/internal/forward"
+	"flashproxy.app/flashproxy/internal/localin"
+	"flashproxy.app/flashproxy/internal/router"
 )
 
 type Server struct {

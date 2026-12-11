@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"localproxy.app/localproxy/internal/router"
+	"flashproxy.app/flashproxy/internal/router"
 )
 
 func TestPreflightDoesNotHitUpstream(t *testing.T) {

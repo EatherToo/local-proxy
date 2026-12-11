@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strings"
 
-	"localproxy.app/localproxy/internal/router"
+	"flashproxy.app/flashproxy/internal/router"
 )
 
 var hopHeaders = []string{

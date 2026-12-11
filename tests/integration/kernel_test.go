@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"localproxy.app/localproxy/internal/app"
-	"localproxy.app/localproxy/internal/config"
-	"localproxy.app/localproxy/internal/control"
+	"flashproxy.app/flashproxy/internal/app"
+	"flashproxy.app/flashproxy/internal/config"
+	"flashproxy.app/flashproxy/internal/control"
 )
 
 func TestKernelModeBProxy(t *testing.T) {

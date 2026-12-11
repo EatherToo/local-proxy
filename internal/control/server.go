@@ -15,11 +15,11 @@ import (
 	"sync"
 	"time"
 
-	"localproxy.app/localproxy/internal/app"
-	"localproxy.app/localproxy/internal/cert"
-	"localproxy.app/localproxy/internal/config"
-	"localproxy.app/localproxy/internal/localin"
-	"localproxy.app/localproxy/internal/platform"
+	"flashproxy.app/flashproxy/internal/app"
+	"flashproxy.app/flashproxy/internal/cert"
+	"flashproxy.app/flashproxy/internal/config"
+	"flashproxy.app/flashproxy/internal/localin"
+	"flashproxy.app/flashproxy/internal/platform"
 )
 
 const KernelVersion = "0.1.0"

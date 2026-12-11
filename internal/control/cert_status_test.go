@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"localproxy.app/localproxy/internal/app"
-	"localproxy.app/localproxy/internal/cert"
+	"flashproxy.app/flashproxy/internal/app"
+	"flashproxy.app/flashproxy/internal/cert"
 )
 
 func TestCertStatusLoadsExistingCAFromDisk(t *testing.T) {

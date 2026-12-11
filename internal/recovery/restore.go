@@ -3,7 +3,7 @@ package recovery
 import (
 	"context"
 
-	"localproxy.app/localproxy/internal/sysproxy"
+	"flashproxy.app/flashproxy/internal/sysproxy"
 )
 
 // RestoreFromJournal reloads and restores a durable proxy transaction.

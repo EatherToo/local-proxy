@@ -1,0 +1,15 @@
+---
+description: FlashProxy TDD and design authority
+alwaysApply: true
+---
+
+# FlashProxy
+
+Follow root `AGENTS.md` in full:
+
+- §2 技术规范（栈、依赖方向、状态枚举、契约、隐私、TDD）
+- §3 文件划分（internal 单文件职责、双端 UI 目录、tests/api）
+- §4 命名规范（Go / Swift / C# / API snake_case）
+
+Authority: `技术方案/` 00–12. Config=01, control API=07, decisions=00§4.
+No empty shells; no WebView; Windows real-device tests skipped this phase.

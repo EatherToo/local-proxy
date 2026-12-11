@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"sync/atomic"
 
-	"localproxy.app/localproxy/internal/config"
+	"flashproxy.app/flashproxy/internal/config"
 )
 
 type Route struct {

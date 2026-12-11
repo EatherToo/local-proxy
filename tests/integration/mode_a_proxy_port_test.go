@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"localproxy.app/localproxy/internal/app"
-	"localproxy.app/localproxy/internal/cert"
-	"localproxy.app/localproxy/internal/control"
-	"localproxy.app/localproxy/internal/sysproxy"
+	"flashproxy.app/flashproxy/internal/app"
+	"flashproxy.app/flashproxy/internal/cert"
+	"flashproxy.app/flashproxy/internal/control"
+	"flashproxy.app/flashproxy/internal/sysproxy"
 )
 
 func TestModeAProxyPortStartAndRuntimeSwitch(t *testing.T) {

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Build (optional) LocalProxy.app then pack a drag-install DMG.
+# Build (optional) FlashProxy.app then pack a drag-install DMG.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIST="$ROOT/dist"
-APP="$DIST/LocalProxy.app"
+APP="$DIST/FlashProxy.app"
 STAGE="$DIST/dmg-stage"
 VOL_NAME="Flash Proxy"
 DMG_NAME="FlashProxy-0.1.0-macos"
@@ -20,8 +20,8 @@ if [[ "$BUILD_APP" -eq 1 ]] || [[ ! -d "$APP" ]]; then
   bash "$ROOT/scripts/package-macos.sh"
 fi
 
-if [[ ! -d "$APP/Contents/MacOS/LocalProxy" ]] && [[ ! -x "$APP/Contents/MacOS/LocalProxy" ]]; then
-  echo "Missing app binary: $APP/Contents/MacOS/LocalProxy" >&2
+if [[ ! -d "$APP/Contents/MacOS/FlashProxy" ]] && [[ ! -x "$APP/Contents/MacOS/FlashProxy" ]]; then
+  echo "Missing app binary: $APP/Contents/MacOS/FlashProxy" >&2
   exit 1
 fi
 
