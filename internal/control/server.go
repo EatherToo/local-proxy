@@ -241,15 +241,19 @@ func (s *Server) handleValidate(w http.ResponseWriter, r *http.Request, rid stri
 	if len(sum) > 16 {
 		sum = sum[:16]
 	}
+	diagnostics := vr.Diagnostics
+	if diagnostics == nil {
+		diagnostics = []config.Diagnostic{}
+	}
 	writeOK(w, rid, map[string]any{
 		"draft_id":         draftID,
 		"content_hash":     sum,
 		"valid":            vr.OK,
 		"current_revision": s.Coord.Config.Revision,
 		"stale_base":       stale,
-		"diagnostics":      vr.Diagnostics,
-		"preview":          []any{},
-		"overridden":       vr.Overridden,
+		"diagnostics":      diagnostics,
+		"preview":          buildValidatePreview(vr),
+		"overridden":       buildValidateOverridden(vr),
 	})
 }
 

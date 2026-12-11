@@ -189,7 +189,12 @@ func (s *singleListener) Accept() (net.Conn, error) {
 	}
 	return s.c, nil
 }
-func (s *singleListener) Close() error   { return s.c.Close() }
+
+// Close must not close the accepted connection. http.Server.Serve defers
+// Listener.Close as soon as Accept returns net.ErrClosed; closing c here
+// races the serveConn goroutine and yields ERR_EMPTY_RESPONSE / EOF.
+func (s *singleListener) Close() error { return nil }
+
 func (s *singleListener) Addr() net.Addr { return s.c.LocalAddr() }
 
 type prefixedConn struct {

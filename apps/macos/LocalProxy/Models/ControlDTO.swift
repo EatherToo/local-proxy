@@ -311,6 +311,36 @@ public struct OverriddenRule: Codable, Equatable, Sendable {
         case mode
         case sourceLine = "source_line"
         case winnerLine = "winner_line"
+        case line
+        case relatedLine = "related_line"
+    }
+
+    public init(mode: String, sourceLine: Int, winnerLine: Int) {
+        self.mode = mode
+        self.sourceLine = sourceLine
+        self.winnerLine = winnerLine
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        mode = try c.decodeIfPresent(String.self, forKey: .mode) ?? ""
+        if let source = try c.decodeIfPresent(Int.self, forKey: .sourceLine) {
+            sourceLine = source
+        } else {
+            sourceLine = try c.decodeIfPresent(Int.self, forKey: .line) ?? 0
+        }
+        if let winner = try c.decodeIfPresent(Int.self, forKey: .winnerLine) {
+            winnerLine = winner
+        } else {
+            winnerLine = try c.decodeIfPresent(Int.self, forKey: .relatedLine) ?? 0
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(mode, forKey: .mode)
+        try c.encode(sourceLine, forKey: .sourceLine)
+        try c.encode(winnerLine, forKey: .winnerLine)
     }
 }
 

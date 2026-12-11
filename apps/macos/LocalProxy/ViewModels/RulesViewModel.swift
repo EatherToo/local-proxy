@@ -182,6 +182,7 @@ public final class RulesViewModel {
         draft.dirty = dirty
         draft.valid = nil
         draft.diagnostics = []
+        draft.preview = []
         if !needsReload { message = invalidPort ? L10n.text("error.port_out_of_range") : "" }
         notifyChange()
     }

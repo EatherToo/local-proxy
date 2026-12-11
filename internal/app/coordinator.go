@@ -108,7 +108,7 @@ func NewCoordinator(dataDir string) (*Coordinator, error) {
 		Requests: logx.NewRequestRing(200),
 		ModeA:    ModeState{Phase: PhaseStopped, Enabled: cfg.ModeA.Enabled, SystemProxyState: "off"},
 		ModeB:    ModeState{Phase: PhaseStopped, Enabled: cfg.ModeB.Enabled},
-		trust:    cert.NewMemoryTrust(),
+		trust:    cert.DefaultTrust(filepath.Join(dataDir, "ca")),
 		sys:      sysproxy.DefaultAdapter(),
 		journal:  j,
 		drainingB: make(map[*localin.Server]struct{}),

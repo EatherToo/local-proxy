@@ -1,7 +1,9 @@
 package forward
 
 import (
+	"context"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -96,6 +98,55 @@ func TestUpgradeRejected(t *testing.T) {
 	p.Forward(rr, req, m)
 	if rr.Code != 501 || !strings.Contains(rr.Body.String(), CodeUpgrade) {
 		t.Fatalf("%d %s", rr.Code, rr.Body.String())
+	}
+}
+
+func TestModeBSameSiteRedirectStaysOnLocalEntry(t *testing.T) {
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "https://www.example.test/search?q=1", http.StatusMovedPermanently)
+	}))
+	defer up.Close()
+	backend, _ := url.Parse("http://example.test")
+	m := router.Match{Route: router.Route{Mode: "b", Backend: *backend, Prefix: "/baidu"}}
+	p := New()
+	p.Transport.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, up.Listener.Addr().String())
+	}
+	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:10087/baidu", nil)
+	req.Host = "127.0.0.1:10087"
+	rr := httptest.NewRecorder()
+	p.Forward(rr, req, m)
+	if rr.Code != http.StatusFound {
+		t.Fatalf("code=%d", rr.Code)
+	}
+	if got := rr.Header().Get("Location"); got != "http://127.0.0.1:10087/baidu/search?q=1" {
+		t.Fatalf("location=%q", got)
+	}
+	if cc := rr.Header().Get("Cache-Control"); !strings.Contains(cc, "no-store") {
+		t.Fatalf("cache-control=%q", cc)
+	}
+}
+
+func TestModeBExternalRedirectIsTemporary(t *testing.T) {
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "https://accounts.example/login", http.StatusMovedPermanently)
+	}))
+	defer up.Close()
+	backend, _ := url.Parse(up.URL)
+	m := router.Match{Route: router.Route{Mode: "b", Backend: *backend, Prefix: "/"}}
+	p := New()
+	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:10087/", nil)
+	req.Host = "127.0.0.1:10087"
+	rr := httptest.NewRecorder()
+	p.Forward(rr, req, m)
+	if rr.Code != http.StatusFound {
+		t.Fatalf("code=%d", rr.Code)
+	}
+	if got := rr.Header().Get("Location"); got != "https://accounts.example/login" {
+		t.Fatalf("location=%q", got)
+	}
+	if cc := rr.Header().Get("Cache-Control"); !strings.Contains(cc, "no-store") {
+		t.Fatalf("cache-control=%q", cc)
 	}
 }
 

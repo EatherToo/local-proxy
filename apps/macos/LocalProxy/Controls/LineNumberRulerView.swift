@@ -7,23 +7,27 @@ final class LineNumberRulerView: NSRulerView {
     init(scrollView: NSScrollView, textView: NSTextView) {
         super.init(scrollView: scrollView, orientation: .verticalRuler)
         clientView = textView
-        ruleThickness = 44
+        ruleThickness = GutterMetrics.thickness
     }
 
     required init(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func refresh(diagnostics: [DiagnosticDTO]) {
+    func refresh(diagnostics: [DiagnosticDTO], preview: [RulePreview] = []) {
         var marks: [Int: String] = [:]
+        // Effective preview rows are successes; diagnostics overlay warn/err.
+        for item in preview where item.effective && item.sourceLine > 0 {
+            marks[item.sourceLine] = "ok"
+        }
         for d in diagnostics {
-            guard let line = d.line else { continue }
+            guard let line = d.line, line > 0 else { continue }
             let sev = d.severity.lowercased()
             if sev == "error" {
                 marks[line] = "err"
             } else if sev == "warning", marks[line] != "err" {
                 marks[line] = "warn"
-            } else if marks[line] == nil {
+            } else if sev == "info", marks[line] == nil {
                 marks[line] = "ok"
             }
         }
@@ -57,7 +61,7 @@ final class LineNumberRulerView: NSRulerView {
 
     override func drawHashMarksAndLabels(in rect: NSRect) {
         // On macOS 14 AppKit passes a damage rect extending over the clip view,
-        // without clipping the graphics context to the 44 pt ruler.
+        // without clipping the graphics context to the ruler.
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
         let dirty = bounds.intersection(rect)
@@ -76,34 +80,38 @@ final class LineNumberRulerView: NSRulerView {
         let visible = textView.visibleRect.offsetBy(dx: -origin.x, dy: -origin.y)
         let glyphRange = layout.glyphRange(forBoundingRect: visible, in: container)
         let text = textView.string as NSString
+        let numberAttrs: [NSAttributedString.Key: Any] = [
+            .font: GutterMetrics.font,
+            .foregroundColor: NSColor.secondaryLabelColor,
+        ]
         func drawLabel(for offset: Int, fragment: NSRect) {
             guard let lineNumber = number(at: offset, in: text) else { return }
             let row = convert(fragment.offsetBy(dx: origin.x, dy: origin.y), from: textView)
-            let mark = self.byLine[lineNumber]
-            let suffix: String
-            let color: NSColor
-            switch mark {
-            case "ok":
-                suffix = " ✓"
-                color = LPTheme.green
-            case "warn":
-                suffix = " ⚠"
-                color = LPTheme.amber
-            case "err":
-                suffix = " ✕"
-                color = LPTheme.red
-            default:
-                suffix = ""
-                color = NSColor.secondaryLabelColor
+            let number = "\(lineNumber)" as NSString
+            let numberSize = number.size(withAttributes: numberAttrs)
+            let numberX = GutterMetrics.numberX(thickness: ruleThickness, numberWidth: numberSize.width)
+            number.draw(
+                at: NSPoint(x: numberX, y: row.midY - numberSize.height / 2),
+                withAttributes: numberAttrs
+            )
+            guard let mark = self.byLine[lineNumber] else { return }
+            let (glyph, color): (String, NSColor) = switch mark {
+            case "ok": ("✓", LPTheme.green)
+            case "warn": ("⚠", LPTheme.amber)
+            case "err": ("✕", LPTheme.red)
+            default: ("", NSColor.clear)
             }
-            let label = "\(lineNumber)\(suffix)" as NSString
-            let attrs: [NSAttributedString.Key: Any] = [
-                .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular),
+            guard !glyph.isEmpty else { return }
+            let statusAttrs: [NSAttributedString.Key: Any] = [
+                .font: GutterMetrics.font,
                 .foregroundColor: color,
             ]
-            let size = label.size(withAttributes: attrs)
-            label.draw(at: NSPoint(x: max(2, ruleThickness - size.width - 4),
-                                   y: row.midY - size.height / 2), withAttributes: attrs)
+            let status = glyph as NSString
+            let statusSize = status.size(withAttributes: statusAttrs)
+            status.draw(
+                at: NSPoint(x: GutterMetrics.statusX, y: row.midY - statusSize.height / 2),
+                withAttributes: statusAttrs
+            )
         }
         layout.enumerateLineFragments(forGlyphRange: glyphRange) { fragment, _, _, range, _ in
             drawLabel(for: layout.characterIndexForGlyph(at: range.location), fragment: fragment)
@@ -111,5 +119,16 @@ final class LineNumberRulerView: NSRulerView {
         if layout.extraLineFragmentTextContainer === container, layout.extraLineFragmentRect.intersects(visible) {
             drawLabel(for: text.length, fragment: layout.extraLineFragmentRect)
         }
+    }
+}
+
+enum GutterMetrics {
+    static let thickness: CGFloat = 56
+    static let statusX: CGFloat = 4
+    static let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+
+    /// Right edge of every line number is thickness-6, so the digits stay in one column.
+    static func numberX(thickness: CGFloat, numberWidth: CGFloat) -> CGFloat {
+        thickness - numberWidth - 6
     }
 }

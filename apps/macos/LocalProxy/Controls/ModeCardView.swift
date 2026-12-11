@@ -169,6 +169,7 @@ final class ModeCardView: LPCardView, NSTextFieldDelegate {
         certificate: CATrustState,
         rulesText: String,
         diagnostics: [DiagnosticDTO],
+        preview: [RulePreview] = [],
         fault: String? = nil
     ) {
         suppress = true
@@ -181,7 +182,7 @@ final class ModeCardView: LPCardView, NSTextFieldDelegate {
             portField.stringValue = displayPort
         }
         editor.setTextIfNeeded(rulesText)
-        editor.setDiagnostics(diagnostics)
+        editor.setDiagnostics(diagnostics, preview: preview)
     }
 
     /// Runtime/SSE updates must never visit either the rule editor or the port field editor.
@@ -362,8 +363,8 @@ final class EmbeddedRuleEditor: NSView {
         gutter.textChanged()
     }
 
-    func setDiagnostics(_ items: [DiagnosticDTO]) {
-        gutter.refresh(diagnostics: items)
+    func setDiagnostics(_ items: [DiagnosticDTO], preview: [RulePreview] = []) {
+        gutter.refresh(diagnostics: items, preview: preview)
         textView.setDiagnostics(items)
     }
 

@@ -48,6 +48,7 @@ func (p *Proxy) Forward(w http.ResponseWriter, r *http.Request, m router.Match) 
 			if m.Route.InjectCORS {
 				InjectCORS(resp.Header, r)
 			}
+			RewriteModeBRedirect(resp, m, r)
 			return nil
 		},
 		ErrorHandler: func(rw http.ResponseWriter, req *http.Request, err error) {

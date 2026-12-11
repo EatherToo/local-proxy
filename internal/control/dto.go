@@ -1,6 +1,9 @@
 package control
 
-import "localproxy.app/localproxy/internal/config"
+import (
+	"localproxy.app/localproxy/internal/config"
+	"localproxy.app/localproxy/internal/router"
+)
 
 type Envelope struct {
 	Data      any    `json:"data,omitempty"`
@@ -25,6 +28,59 @@ type ValidateRequest struct {
 	BaseRevision uint64        `json:"base_revision"`
 	DraftID      string        `json:"draft_id"`
 	Candidate    config.Config `json:"candidate"`
+}
+
+// RulePreview matches 技术方案/07 validate preview rows.
+type RulePreview struct {
+	RuleID     string `json:"rule_id"`
+	Mode       string `json:"mode"`
+	SourceLine int    `json:"source_line"`
+	EntryURL   string `json:"entry_url"`
+	BackendURL string `json:"backend_url"`
+	Prefix     string `json:"prefix"`
+	Effective  bool   `json:"effective"`
+}
+
+// OverriddenRule matches 技术方案/07 overridden rows (not raw diagnostics).
+type OverriddenRule struct {
+	Mode       string `json:"mode"`
+	SourceLine int    `json:"source_line"`
+	WinnerLine int    `json:"winner_line"`
+}
+
+func buildValidatePreview(vr config.ValidationResult) []RulePreview {
+	out := make([]RulePreview, 0, len(vr.RulesA)+len(vr.RulesB))
+	for _, r := range vr.RulesA {
+		out = append(out, rulePreviewFrom(r))
+	}
+	for _, r := range vr.RulesB {
+		out = append(out, rulePreviewFrom(r))
+	}
+	return out
+}
+
+func rulePreviewFrom(r config.CompiledRule) RulePreview {
+	return RulePreview{
+		RuleID:     router.RuleID(string(r.Mode), r.Entry.Key),
+		Mode:       string(r.Mode),
+		SourceLine: r.Line,
+		EntryURL:   r.Entry.Display,
+		BackendURL: r.Backend.Display,
+		Prefix:     r.Entry.Prefix,
+		Effective:  true,
+	}
+}
+
+func buildValidateOverridden(vr config.ValidationResult) []OverriddenRule {
+	out := make([]OverriddenRule, 0, len(vr.Overridden))
+	for _, d := range vr.Overridden {
+		out = append(out, OverriddenRule{
+			Mode:       d.Mode,
+			SourceLine: d.Line,
+			WinnerLine: d.RelatedLine,
+		})
+	}
+	return out
 }
 
 type ApplyRequest struct {

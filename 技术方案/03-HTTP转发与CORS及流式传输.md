@@ -79,7 +79,7 @@ CORS 以每条 route 固化的模式开关为准，同一请求不在响应中�
 
 Expose-Headers 由实际响应头名生成，排除逐跳字段、Set-Cookie/Set-Cookie2 和 CORS 自身字段；凭据场景不使用 wildcard。对请求匹配后的 404、502、504、503 等应用错误也采用同一合法 Origin 规则，便于页面读取错误原因；未匹配 B 错误使用模式级设置。
 
-应用不改 Set-Cookie 的 Domain、Path、SameSite 或 Secure，不承诺登录态自动从后端迁移到入口；浏览器第三方 cookie 策略仍生效。不改 Location；重定向可能让浏览器离开入口、再次产生 CORS 错误。响应不在内核自动跟随重定向，UI 帮助应说明后端返回绝对 URL 的限制。
+应用不改 Set-Cookie 的 Domain、Path、SameSite 或 Secure，不承诺登录态自动从后端迁移到入口；浏览器第三方 cookie 策略仍生效。模式 B 把指回后端同一站点（含去掉或加上 `www`）的 `Location` 改写回本地入口，并把 301/308 降为 302、加上 `Cache-Control: no-store`，避免浏览器把这次跳转永久记在 `127.0.0.1` 上。指向其他站点的 `Location` 保持原样。响应不在内核自动跟随重定向。
 
 ## 5. 流式响应与请求上传
 

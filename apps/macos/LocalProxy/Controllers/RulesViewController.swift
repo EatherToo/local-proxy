@@ -155,6 +155,7 @@ final class RulesViewController: NSViewController {
     }
 
     private var lastDiagnostics = [DiagnosticDTO]()
+    private var lastPreview = [RulePreview]()
 
     private func renderApplyStatus() {
         var text = rules.isApplying ? "正在应用…" : (!rules.message.isEmpty ? rules.message : (rules.draft.dirty ? "有未应用的更改" : "无待应用的更改"))
@@ -177,12 +178,17 @@ final class RulesViewController: NSViewController {
         if applyButton.isEnabled != rules.canApply { applyButton.isEnabled = rules.canApply }
         if reloadButton.isHidden == rules.needsReload { reloadButton.isHidden = !rules.needsReload }
         let diagnostics = rules.draft.diagnostics
-        if lastDiagnostics != diagnostics {
+        let preview = rules.draft.preview
+        if lastDiagnostics != diagnostics || lastPreview != preview {
             lastDiagnostics = diagnostics
-            let filtered = diagnostics.filter {
+            lastPreview = preview
+            let filteredDiag = diagnostics.filter {
                 mode == .a ? ($0.mode == "a" || $0.mode == nil) : $0.mode == "b"
             }
-            card.editor.setDiagnostics(filtered)
+            let filteredPreview = preview.filter {
+                mode == .a ? $0.mode == "a" : $0.mode == "b"
+            }
+            card.editor.setDiagnostics(filteredDiag, preview: filteredPreview)
         }
     }
 
@@ -208,6 +214,7 @@ final class RulesViewController: NSViewController {
                 certificate: certificates.state,
                 rulesText: draft.candidate.modeA.rulesText,
                 diagnostics: draft.diagnostics.filter { $0.mode == "a" || $0.mode == nil },
+                preview: draft.preview.filter { $0.mode == "a" },
                 fault: modes.faultText(for: .a)
             )
         } else {
@@ -224,13 +231,15 @@ final class RulesViewController: NSViewController {
                 certificate: certificates.state,
                 rulesText: draft.candidate.modeB.rulesText,
                 diagnostics: draft.diagnostics.filter { $0.mode == "b" },
+                preview: draft.preview.filter { $0.mode == "b" },
                 fault: modes.faultText(for: .b)
             )
         }
     }
 
     @objc private func applyRules() {
-        guard view.window?.makeFirstResponder(nil) != false else { return }
+        // Resign editors so port fields commit; do not abort Apply if resign fails (IME).
+        _ = view.window?.makeFirstResponder(nil)
         Task { await rules.applyNow() }
     }
 
